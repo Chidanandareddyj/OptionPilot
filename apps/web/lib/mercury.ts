@@ -1,4 +1,4 @@
-const MODEL = "inception/mercury-decide:free";
+const MODEL = "perplexity/pplx-decider-v1.3:free";
 
 type Answer = { noul?: number; choice?: string; confidence?: number };
 
@@ -53,7 +53,7 @@ export async function askMercury(state: unknown, keys: string[]) {
     }
     return { viable: viable as Record<string, number>, best: best.choice, confidence: best.confidence ?? null };
   } catch (error) {
-    console.warn("Mercury Decide unavailable:", error);
+    console.warn("Perplexity unavailable:", error);
     return null;
   }
 }

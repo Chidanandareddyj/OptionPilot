@@ -35,7 +35,7 @@ export async function explainDecision(decision: unknown) {
       signal: AbortSignal.timeout(30_000),
     });
 
-  // OpenRouter (Ling) — left in place; Mercury Decide still uses OpenRouter separately.
+  // OpenRouter (Ling) — left in place; Perplexity still uses OpenRouter separately.
   // if (!process.env.OPENROUTER_API_KEY) return null;
   // const request = () =>
   //   fetch("https://openrouter.ai/api/v1/chat/completions", {
