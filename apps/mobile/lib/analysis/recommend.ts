@@ -67,7 +67,7 @@ export function contextBadges(decision: Decision): { label: string; value: strin
     { label: "Lot", value: String(decision.lot_size) },
     { label: "DTE", value: String(decision.days_to_expiry) },
     { label: "View", value: VIEW_LABEL[decision.view] },
-    { label: "Model", value: decision.llm === "ok" ? "Mercury Decide" : "unavailable (quant only)" },
+    { label: "Model", value: decision.llm === "ok" ? "Perplexity" : "unavailable (quant only)" },
   ];
 }
 

@@ -59,7 +59,7 @@ flowchart LR
     Auth["Neon Auth"]
     DB["Neon Postgres<br/>Prisma"]
     REST["Upstox REST API"]
-    Model["OpenRouter<br/>Mercury Decide (optional)"]
+    Model["OpenRouter<br/>Perplexity (optional)"]
     Relay["Node.js market-data relay<br/>SSE"]
     Feed["Upstox market-data<br/>WebSocket"]
     Push["Expo Push Service<br/>(optional)"]
@@ -87,7 +87,7 @@ flowchart LR
 
 1. A client sends an authenticated request to the Next.js API.
 2. For an analysis, the API resolves the underlying and expiry, fetches the option chain from Upstox, calculates strategy payoffs using the shared package, and saves the result in Postgres.
-3. The recommendation endpoint scores strategies against a market view and loss budget. If `OPENROUTER_API_KEY` is configured, it can also use Mercury Decide; unavailable model results fall back to quantitative scoring.
+3. The recommendation endpoint scores strategies against a market view and loss budget. If `OPENROUTER_API_KEY` is configured, it can also use Perplexity (`perplexity/pplx-decider-v1.3:free`); unavailable model results fall back to quantitative scoring.
 4. For the live board, the API returns a short-lived signed relay token. The client uses it to open an SSE stream; the relay maintains the upstream Upstox WebSocket feed and sends price updates to connected clients.
 
 The relay is only needed for live streaming. Analysis, saved history, and recommendations use the web API and its configured services.
@@ -102,7 +102,7 @@ The relay is only needed for live streaming. Analysis, saved history, and recomm
 | Data and identity | Neon Postgres, Prisma, Neon Auth |
 | Market data | Upstox REST and WebSocket APIs |
 | Live relay | Node.js, WebSocket, Server-Sent Events (SSE) |
-| Optional recommendation input | OpenRouter Mercury Decide |
+| Optional recommendation input | OpenRouter Perplexity (`pplx-decider-v1.3`) |
 
 ## Repository layout
 
@@ -212,7 +212,7 @@ For a deployed relay, set `NEXT_PUBLIC_RELAY_URL` in the web app to its public H
 | `NEON_AUTH_COOKIE_SECRET` | Web | Signs the web auth session cookies; use a random secret of at least 32 characters. |
 | `NEON_AUTH_JWKS_URL` | Web | JWKS endpoint used to validate mobile bearer tokens. |
 | `UPSTOX_API_KEY` | Web | Upstox REST API access for option chains, quotes, and related market data. |
-| `OPENROUTER_API_KEY` | Web (optional) | Enables the optional Mercury Decide input to strategy ranking. |
+| `OPENROUTER_API_KEY` | Web (optional) | Enables the optional Perplexity input to strategy ranking. |
 | `RELAY_SECRET` | Web and relay | Shared secret for short-lived signed live-feed tokens. |
 | `NEXT_PUBLIC_RELAY_URL` | Web | Public base URL returned to clients for the live-feed connection. |
 | `UPSTOX_ANALYTICS_TOKEN` | Relay | Upstox market-data WebSocket access token. |
