@@ -30,6 +30,8 @@
   <a href="#contributing">Contributing</a>
 </p>
 
+**Live:** [www.optionpilot.tech](https://www.optionpilot.tech) · **Source:** this repository
+
 OptionPilot is an options strategy analysis platform for Indian markets. It combines a web app and an Expo mobile app with shared payoff and strategy logic, saved analyses, and a live derivatives market-data board.
 
 > [!WARNING]
@@ -42,6 +44,10 @@ OptionPilot is an options strategy analysis platform for Indian markets. It comb
 - 📈 Provides a derivatives board with live prices through a separate market-data relay.
 - 🕘 Supports analysis history, account settings, and opt-in push alerts.
 - 🧩 Shares core TypeScript models, payoff calculations, market-feed rules, and design tokens between web and mobile.
+
+## Screenshots
+
+![OptionPilot strategy library on the landing page](docs/screenshots/strategies.png)
 
 ## Architecture
 
@@ -133,7 +139,7 @@ Install the monorepo workspaces from the repository root:
 npm ci
 ```
 
-Create `apps/web/.env` and provide the credentials required by the features you want to run:
+Copy `apps/web/.env.example` to `apps/web/.env` and provide the credentials required by the features you want to run:
 
 ```dotenv
 DATABASE_URL="postgresql://USER:PASSWORD@HOST/DATABASE?sslmode=require"
@@ -183,7 +189,7 @@ Use a development build for device testing; Expo Go does not include every nativ
 
 ### Run the live market-data relay
 
-The relay has its own dependencies and environment file. Create `relay/.env`:
+The relay has its own dependencies and environment file. Copy `relay/.env.example` to `relay/.env` (or create it) with:
 
 ```dotenv
 UPSTOX_ANALYTICS_TOKEN="your-upstox-market-data-token"
