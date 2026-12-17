@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRightIcon, CheckIcon, SparkleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -269,7 +270,7 @@ function RecommendationPane({
               <div className="flex items-start justify-between gap-4">
                 <div className="flex flex-col gap-1">
                   <span className="text-xs text-muted-foreground">
-                    Recommended · {decision.best!.source === "llm" ? "model pick" : "top quant score"}
+                    Recommended · {decision.llm === "ok" ? "top blended score" : "top quant score"}
                   </span>
                   <span className={cn("font-semibold tracking-tight", compact ? "text-xl" : "text-2xl")}>{nameOf(best.key)}</span>
                 </div>
@@ -285,6 +286,16 @@ function RecommendationPane({
                     <dd className="num">{pct(best.metrics.pop)}</dd>
                   </div>
                   <div className="flex gap-1">
+                    <dt className="text-muted-foreground">{decision.estimated_trading_costs ? "Net EV per lot" : "EV per lot"}</dt>
+                    <dd className="num">{signedInr(best.metrics.ev_per_lot)}</dd>
+                  </div>
+                  {best.metrics.estimated_costs_per_lot != null && (
+                    <div className="flex gap-1">
+                      <dt className="text-muted-foreground">Est. costs</dt>
+                      <dd className="num">{signedInr(-best.metrics.estimated_costs_per_lot, 2)}</dd>
+                    </div>
+                  )}
+                  <div className="flex gap-1">
                     <dt className="text-muted-foreground">Max profit</dt>
                     <dd className="num text-profit">
                       {best.metrics.max_profit_per_lot == null ? "Unlimited" : signedInr(best.metrics.max_profit_per_lot)}
@@ -293,7 +304,7 @@ function RecommendationPane({
                   <div className="flex gap-1">
                     <dt className="text-muted-foreground">Max loss</dt>
                     <dd className="num text-loss">
-                      {best.metrics.max_loss_per_lot == null ? "Unlimited" : signedInr(best.metrics.max_loss_per_lot)}
+                      {best.metrics.undefined_risk || best.metrics.max_loss_per_lot == null ? "Unlimited" : signedInr(-best.metrics.max_loss_per_lot)}
                     </dd>
                   </div>
                 </dl>
@@ -301,10 +312,15 @@ function RecommendationPane({
             </button>
           ) : (
             <div className="rounded-lg bg-accent/50 p-4 text-sm text-muted-foreground">
-              No strategy scored as viable under the current criteria.
+              {decision.no_trade_reason || "No strategy scored as viable under the current criteria."}
             </div>
           )}
 
+          <p className="text-xs text-muted-foreground">
+            The score ranks strategies. It is not a win rate. {decision.estimated_trading_costs
+              ? <>Paper estimates include ₹{decision.estimated_trading_costs.flatPerOrder} per order and ₹{decision.estimated_trading_costs.slippagePerUnit} slippage per unit. Actual costs and losses can be higher. <Link href="/dashboard/paper" className="font-medium text-primary underline">View paper results</Link></>
+              : "This older estimate excludes fees, taxes and slippage."}
+          </p>
           {decision.summary && <Summary text={decision.summary} />}
 
           <Accordion type="single" collapsible value={open ?? undefined} onValueChange={setOpen}>

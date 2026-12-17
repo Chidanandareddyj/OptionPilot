@@ -130,7 +130,7 @@ export default function RecommendationScreen() {
               <View accessibilityRole="alert" className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4">
                 <WarningIcon size={24} weight="fill" color={colors.foreground} />
                 <Text size="sm" className="flex-1">
-                  No strategy is viable for this view and loss budget. Expand the rows below to see why.
+                  {decision.no_trade_reason || "No strategy is viable for this view and loss budget."} Expand the rows below to see why.
                 </Text>
               </View>
             )}

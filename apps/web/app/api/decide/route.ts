@@ -4,11 +4,14 @@ import { getOptions } from "@/upstoxservices/getOptions";
 
 import { BadRequestError, parseDecideInput, UnauthorizedError } from "@optionpilot/shared";
 import { expiryMsLeft, rankDecision, scoreStrategies } from "@optionpilot/shared";
+import type { DecisionChain } from "@optionpilot/shared";
 import { askMercury } from "@/lib/mercury";
 import { explainDecision } from "@/lib/explain";
 import { savePaneDecision } from "@/lib/decision-store";
 import { getRequestUserId } from "@/lib/auth/request-user";
 import { prisma } from "@/lib/db";
+import { createPaperDecision } from "@/lib/paper-store";
+import { paperCosts } from "@/lib/paper-costs";
 import type { Prisma } from "@/generated/prisma/client";
 import { NextResponse } from "next/server";
 
@@ -43,14 +46,18 @@ export async function POST(request: Request) {
       throw new BadRequestError(`Expiry ${expiry_date} has passed; run a new analysis`);
     }
 
-    const [chain, lotSize, closes] = await Promise.all([
+    const [chainData, lotSize, closes] = await Promise.all([
       getOptions(underlying_key, expiry_date),
       getLotSize(underlying_key, expiry_date),
       getDailyCloses(underlying_key).catch(() => []),
     ]);
     mark("chain");
 
-    const scored = scoreStrategies({ result, chain, lotSize, closes, view, maxLoss });
+    const scoredAt = new Date();
+    const chain = chainData as DecisionChain;
+    const scored = scoreStrategies({
+      result, chain, lotSize, closes, view, maxLoss, now: scoredAt.getTime(), tradingCosts: paperCosts(process.env),
+    });
     const llm = await askMercury(
       {
         ...scored.context,
@@ -66,7 +73,56 @@ export async function POST(request: Request) {
     mark("model");
     const ranked = rankDecision(scored, llm);
     const summary = deferExplanation ? null : await explainDecision(ranked);
-    const decision = { ...ranked, summary, scored_at: new Date().toISOString() };
+    const decision = { ...ranked, summary, scored_at: scoredAt.toISOString() };
+
+    // Keep every run even though Analysis.decision below is intentionally a latest-value view.
+    const contractKeys = new Set(
+      scored.strategies.flatMap((strategy) => strategy.metrics?.legs.map((leg) => leg.instrument_key) ?? []),
+    );
+    const chainSnapshot = {
+      capturedAt: decision.scored_at,
+      quotes: chain.data.flatMap((row) => {
+        const contracts = [
+          row.call_options && { side: "CE", ...row.call_options },
+          row.put_options && { side: "PE", ...row.put_options },
+        ].filter((contract): contract is NonNullable<typeof contract> => !!contract && contractKeys.has(contract.instrument_key));
+        return contracts.map((contract) => ({ strike: row.strike_price, ...contract }));
+      }),
+    };
+    await createPaperDecision({
+      userId,
+      analysisId: analysis.id,
+      pane,
+      company: analysis.company,
+      expiryDate: expiry_date,
+      view,
+      selectedKey: ranked.best?.key ?? null,
+      quantKey: ranked.quant_only?.key ?? null,
+      noTradeReason: ranked.no_trade_reason,
+      scoredAt,
+      ...(ranked.best === null && ranked.quant_only === null
+        ? {
+            settledAt: scoredAt,
+            outcome: {
+              selected: null,
+              quantOnly: null,
+              settlement: { price: null, date: expiry_date, source: "no_trade_no_market_data" },
+            },
+          }
+        : {}),
+      frozenDecision: decision,
+      analysisSnapshot: {
+        underlying_key,
+        expiry_date,
+        spot: scored.context.spot,
+        atm_iv: scored.context.atm_iv,
+        realized_vol_30d: scored.context.realized_vol_30d,
+        lot_size: lotSize,
+        max_loss_budget: maxLoss,
+        closes: closes.slice(0, 31),
+      },
+      chainSnapshot,
+    });
 
     if (pane) {
       await savePaneDecision(analysis.id, userId, pane, decision);

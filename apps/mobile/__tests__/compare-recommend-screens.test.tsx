@@ -286,7 +286,7 @@ describe("Recommendation (33, 35)", () => {
   it("says so when no strategy fits the budget, and offers to change it", async () => {
     useApi({ "GET /api/analyses/an-1": withDecision(decide("bullish", 1)) });
     await renderApp(<RecommendationScreen />);
-    expect(await screen.findByText(/No strategy is viable for this view and loss budget/)).toBeOnTheScreen();
+    expect(await screen.findByText(/No strategy has positive modeled net EV within the loss budget/)).toBeOnTheScreen();
     expect(screen.queryByText(/^Recommended/)).not.toBeOnTheScreen();
     expect(screen.getAllByText("Not viable").length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByRole("button", { name: "Change loss budget" }));

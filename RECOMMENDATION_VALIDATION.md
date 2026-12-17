@@ -1,0 +1,29 @@
+# Recommendation release criteria
+
+**Current use — research and paper trading.** A score is a relative ranking among the generated candidates. A score of 80 does not predict an 80% win rate. The selected view restricts eligibility but does not change the terminal price distribution. A pick requires positive modeled net EV, bounded risk within budget, matching view and usable quotes. An explicit model choice of `none` vetoes the pick. A model outage falls back to the quantitative ranking.
+
+## Enable tracking
+
+1. Before serving the updated code, run `npx prisma migrate deploy` from `apps/web` against the intended database, then generate the Prisma client. The existing web build runs generation. The migration adds an empty PaperDecision table. Earlier mutable decisions cannot be reconstructed reliably and are excluded.
+2. Configure the web service with the existing database, auth, `UPSTOX_API_KEY` and a private `CRON_SECRET`. The optional `PAPER_FEE_PER_ORDER_INR` and `PAPER_SLIPPAGE_PER_UNIT_INR` accept nonnegative decimal rupees. Defaults are ₹20 per leg order plus ₹0.50 per unit times absolute leg quantity and lot size. These are placeholders for experimentation. Adjust for the broker, instrument and size before drawing conclusions. No exchange or tax schedule is built in.
+3. Deploy the web project with its Vercel cron configuration, or schedule an authenticated GET to `/api/cron/paper-settlement` with a bearer token equal to `CRON_SECRET`. The configured run is 11:30 UTC (17:00 IST) on weekdays. A run checks up to 50 due decisions across users. Monitor failed counts and pending rows. Increase scheduler capacity if the backlog grows. Missing exact-date prices stay pending for retry.
+4. Run a recommendation from web or mobile. Open **Paper trading** in the web dashboard or visit `/dashboard/paper` under the same account. Each successful scoring request creates a separate observation, including compare panes and repeated requests. Both policies skipping closes the observation immediately. Deleting the account removes its paper history.
+5. Check that the recorded expiry matches the contract, then verify a completed row against the frozen legs and daily close. A retry must leave the first outcome unchanged. The report shows up to 500 decisions per page, can filter by expiry month, and computes page-local totals. It counts wins only on settled trades. A skipped opportunity has zero P&L. It does not model portfolio capital, overlapping positions or actual executions.
+
+## What the numbers mean
+
+- The calculation buys at ask and sells at bid for one lot, assuming every leg fills in full. The stored cost assumptions reduce estimated profit and increase estimated loss. A user budget constrains this modeled expiry payoff only. A payoff chart built from the earlier analysis may use different premiums.
+- POP and EV assume zero drift and constant ATM implied volatility. There is no fitted directional forecast, volatility surface or jump model. A profitable expiry means strictly positive net payoff. Maximum profit describes a payoff boundary, not a target.
+- The hand-set score blends 60% quantitative ranking with 40% model viability when the model responds. The separate model choice breaks ties. Neither the weights nor the model's confidence have been validated against realized results.
+
+## First experiment
+
+1. Freeze a version and schedule observations before examining outcomes. Capture **every** request, including no picks, unavailable models and rejected quotes. Separately run a fixed symbol, expiry, time and view panel to measure selection bias. Keep immutable snapshots outside the mutable Analysis.decision field. Record the quote timestamp, strikes, contract identifiers, bid, ask, quantities, lot size, expiry, volatility inputs, view, budget, engine and model versions, raw scores and final decision. Exclude personal identifiers.
+2. Block stale chains, closed markets, insufficient depth, expired contracts and mismatched lots before simulating entry. Model delay using the next available quotes. Track unfilled orders separately. Never substitute last traded price for a missing fill. Reconcile every displayed payoff with the frozen entry legs.
+3. The scheduled job calls `evaluateExpiry(decision, settlement, now)` with the exact expiry date’s underlying daily close from Upstox as a proxy. For higher fidelity, reconcile the proxy with official contract settlement, corporate actions and delivery costs separately. The helper uses the entry assumptions frozen in each decision.
+4. Compare selected, quant-only and cash on the same opportunities. Count abstentions as zero P&L per opportunity and report coverage separately. Report mean net P&L, drawdown under a fixed capital policy, worst losses and budget breaches. For net POP, average the returned Brier scores and plot predicted versus observed profit rates by probability band. For EV, report average signed error and absolute error. Separate model outages from model responses.
+5. Reserve later expiries for untouched evaluation. Group correlated observations by expiry and underlying, and report uncertainty using time blocks. Decide sample size from the smallest useful improvement and observed variance. Inspect results by view, liquidity, days to expiry and volatility regime. Avoid tuning on the final evaluation period.
+
+## Before enabling actionable picks
+
+Require zero unexplained budget or contract mismatches, measured fill quality, reproducible cost calculations and monitoring for stale inputs. Require a positive lower confidence bound for net performance versus cash on held-out data under stressed costs, and evidence of incremental benefit versus quant-only before retaining model influence. Stop publishing picks when data quality or calibration deteriorates. Revalidate after changing weights, prompts or the model.

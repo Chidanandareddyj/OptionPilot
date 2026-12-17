@@ -44,3 +44,29 @@ model AlertSent {
   @@unique([userId, analysisId, kind, istDate])
   @@index([userId])
 }
+
+/// Immutable record of one paper recommendation run. Settlement columns are filled once later.
+model PaperDecision {
+  id               String   @id @default(cuid())
+  userId           String
+  analysisId       String
+  pane             String?
+  company          String
+  expiryDate       String
+  view             String
+  selectedKey      String?
+  quantKey         String?
+  noTradeReason    String?
+  scoredAt         DateTime
+  frozenDecision   Json
+  analysisSnapshot Json
+  chainSnapshot    Json
+  settledAt        DateTime?
+  settlementPrice  Float?
+  outcome          Json?
+  createdAt        DateTime @default(now())
+
+  @@index([userId, scoredAt])
+  @@index([userId, analysisId])
+  @@index([settledAt, expiryDate])
+}

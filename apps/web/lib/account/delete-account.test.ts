@@ -67,6 +67,20 @@ test("deletes only the caller's analyses and auth user", async () => {
   assert.deepEqual(removedAuthUsers, ["alice"]);
 });
 
+test("deletes paper decision history for the authenticated account", async () => {
+  const deleted: string[] = [];
+  const handle = createDeleteAccountHandler({
+    getUserId: async () => "alice",
+    deleteAnalyses: async () => 2,
+    deletePaperDecisions: async (userId) => { deleted.push(userId); return 3; },
+    deleteDevices: async () => 1,
+    deleteAuthUser: async () => true,
+  });
+  const response = await handle(new Request("https://optionpilot.test/api/account", { method: "DELETE" }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(deleted, ["alice"]);
+});
+
 test("a second user is untouched when the first deletes, and can delete their own", async () => {
   const { rows, call } = setup();
   await call("alice-jwt");

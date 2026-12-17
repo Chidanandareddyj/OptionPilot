@@ -10,7 +10,7 @@ import { MarketClock } from "./market-clock";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import { PillLink, PillNav } from "./pill-nav";
 
-export type AppView = "terminal" | "derivatives" | "settings";
+export type AppView = "terminal" | "derivatives" | "settings" | "paper";
 
 const VIEW_HREF = { terminal: "/dashboard", derivatives: "/dashboard?view=derivatives" } as const;
 
@@ -120,6 +120,9 @@ export function AppShell({
             <ViewLink view="derivatives" active={active === "derivatives"} onNavigate={onNavigate} className={RAIL_ITEM}>
               <ListBulletsIcon /> All derivatives
             </ViewLink>
+            <Link href="/dashboard/paper" data-active={active === "paper" || undefined} className={RAIL_ITEM}>
+              <ChartLineUpIcon /> Paper trading
+            </Link>
             {onOpenHistory ? (
               <button type="button" onClick={onOpenHistory} className={RAIL_ITEM}>
                 <ClockCounterClockwiseIcon /> History
