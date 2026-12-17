@@ -54,7 +54,7 @@ export type DecideRequest = {
   pane?: Pane;
 };
 
-export type Decision = ReturnType<typeof rankDecision> & { summary?: string | null };
+export type Decision = ReturnType<typeof rankDecision> & { summary?: string | null; scored_at?: string };
 
 export type DecideResponse = Decision;
 

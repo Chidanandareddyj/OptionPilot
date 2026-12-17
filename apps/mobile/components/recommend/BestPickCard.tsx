@@ -41,6 +41,9 @@ export function BestPickCard({ pick, onShowPayoff }: BestPickCardProps) {
         ))}
       </View>
 
+      <Text size="xs" tone="muted">
+        The score ranks strategies. It is not a win rate. {pick.costNote}
+      </Text>
       <Pressable accessibilityRole="button" accessibilityLabel={`Show payoff for ${pick.name}`} onPress={onShowPayoff} hitSlop={8} className="min-h-[24px] flex-row items-center gap-1">
         <Text size="sm" weight="medium" tone="foreground">
           Show payoff

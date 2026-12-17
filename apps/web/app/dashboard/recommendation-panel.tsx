@@ -1,8 +1,8 @@
 "use client";
 
 import { ArrowRightIcon, CheckIcon, SparkleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -130,9 +130,46 @@ function RecommendationPane({
   onDecision: (d: Decision) => void;
   onSelect: (key: string) => void;
 }) {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const latestScore = useRef<string | undefined>(undefined);
+  const decisionRef = useRef(decision);
+  const onDecisionRef = useRef(onDecision);
+  useEffect(() => {
+    decisionRef.current = decision;
+    onDecisionRef.current = onDecision;
+  }, [decision, onDecision]);
+
+  const summary = decision?.summary;
+  const scoredAt = decision?.scored_at;
+  const hasDecision = decision != null;
+
+  // A saved recommendation can come back without its explanation: a reload, or a failed explanation request.
+  useEffect(() => {
+    if (!analysisId || !hasDecision || summary?.trim()) return;
+    const expected = scoredAt;
+    let cancelled = false;
+    void fetch("/api/decide/explain", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ analysisId, ...(pane ? { pane } : {}) }),
+    })
+      .then(async (explained) => {
+        if (!explained.ok || cancelled) return;
+        const body = await explained.json();
+        if (cancelled || typeof body.summary !== "string" || !body.summary.trim()) return;
+        const current = decisionRef.current;
+        if (!current || current.summary?.trim()) return;
+        if (expected && current.scored_at && current.scored_at !== expected) return;
+        if (expected && body.scored_at && body.scored_at !== expected) return;
+        if (latestScore.current && body.scored_at && body.scored_at !== latestScore.current) return;
+        onDecisionRef.current({ ...current, summary: body.summary });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [analysisId, pane, summary, scoredAt, hasDecision]);
 
   async function decide() {
     if (!analysisId) return;
@@ -146,13 +183,14 @@ function RecommendationPane({
           analysisId,
           view,
           maxLoss: Number(maxLoss),
+          deferExplanation: true,
           ...(pane ? { pane } : {}),
         }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Recommendation failed");
       onDecision(data);
-      router.refresh();
+      latestScore.current = data.scored_at;
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -232,7 +270,7 @@ function RecommendationPane({
               <div className="flex items-start justify-between gap-4">
                 <div className="flex flex-col gap-1">
                   <span className="text-xs text-muted-foreground">
-                    Recommended · {decision.best!.source === "llm" ? "model pick" : "top quant score"}
+                    Recommended · {decision.llm === "ok" ? "top blended score" : "top quant score"}
                   </span>
                   <span className={cn("font-semibold tracking-tight", compact ? "text-xl" : "text-2xl")}>{nameOf(best.key)}</span>
                 </div>
@@ -248,6 +286,16 @@ function RecommendationPane({
                     <dd className="num">{pct(best.metrics.pop)}</dd>
                   </div>
                   <div className="flex gap-1">
+                    <dt className="text-muted-foreground">{decision.estimated_trading_costs ? "Net EV per lot" : "EV per lot"}</dt>
+                    <dd className="num">{signedInr(best.metrics.ev_per_lot)}</dd>
+                  </div>
+                  {best.metrics.estimated_costs_per_lot != null && (
+                    <div className="flex gap-1">
+                      <dt className="text-muted-foreground">Est. costs</dt>
+                      <dd className="num">{signedInr(-best.metrics.estimated_costs_per_lot, 2)}</dd>
+                    </div>
+                  )}
+                  <div className="flex gap-1">
                     <dt className="text-muted-foreground">Max profit</dt>
                     <dd className="num text-profit">
                       {best.metrics.max_profit_per_lot == null ? "Unlimited" : signedInr(best.metrics.max_profit_per_lot)}
@@ -256,7 +304,7 @@ function RecommendationPane({
                   <div className="flex gap-1">
                     <dt className="text-muted-foreground">Max loss</dt>
                     <dd className="num text-loss">
-                      {best.metrics.max_loss_per_lot == null ? "Unlimited" : signedInr(best.metrics.max_loss_per_lot)}
+                      {best.metrics.undefined_risk || best.metrics.max_loss_per_lot == null ? "Unlimited" : signedInr(-best.metrics.max_loss_per_lot)}
                     </dd>
                   </div>
                 </dl>
@@ -264,10 +312,15 @@ function RecommendationPane({
             </button>
           ) : (
             <div className="rounded-lg bg-accent/50 p-4 text-sm text-muted-foreground">
-              No strategy scored as viable under the current criteria.
+              {decision.no_trade_reason || "No strategy scored as viable under the current criteria."}
             </div>
           )}
 
+          <p className="text-xs text-muted-foreground">
+            The score ranks strategies. It is not a win rate. {decision.estimated_trading_costs
+              ? <>Paper estimates include ₹{decision.estimated_trading_costs.flatPerOrder} per order and ₹{decision.estimated_trading_costs.slippagePerUnit} slippage per unit. Actual costs and losses can be higher. <Link href="/dashboard/paper" className="font-medium text-primary underline">View paper results</Link></>
+              : "This older estimate excludes fees, taxes and slippage."}
+          </p>
           {decision.summary && <Summary text={decision.summary} />}
 
           <Accordion type="single" collapsible value={open ?? undefined} onValueChange={setOpen}>

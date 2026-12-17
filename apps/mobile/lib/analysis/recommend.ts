@@ -76,6 +76,7 @@ export type BestPick = {
   name: string;
   /** "Recommended · top quant score" or "Recommended · model pick". */
   caption: string;
+  costNote: string;
   score: string;
   /** POP, EV, max loss, max profit and lot size, as the card prints them. */
   figures: { label: string; value: string; tone?: "profit" | "loss" }[];
@@ -89,13 +90,16 @@ export function bestPick(decision: Decision): BestPick | null {
   return {
     key: best.key,
     name: nameOf(best.key),
-    caption: `Recommended · ${decision.best.source === "llm" ? "model pick" : "top quant score"}`,
+    caption: `Recommended · ${decision.llm === "ok" ? "top blended score" : "top quant score"}`,
     score: best.score.toFixed(0),
+    costNote: m?.estimated_costs_per_lot != null
+      ? `EV includes ₹${price(m.estimated_costs_per_lot, 2)} estimated costs per lot. Actual losses can be higher.`
+      : "This older estimate excludes fees, taxes and slippage.",
     figures: m
       ? [
           { label: "POP", value: pct(m.pop) },
           { label: "EV", value: signedInr(m.ev_per_lot, 2) },
-          { label: "Max loss", value: m.max_loss_per_lot == null ? "Unlimited" : signedInr(-Math.abs(m.max_loss_per_lot), 2), tone: "loss" },
+          { label: "Max loss", value: m.undefined_risk || m.max_loss_per_lot == null ? "Unlimited" : signedInr(-Math.abs(m.max_loss_per_lot), 2), tone: "loss" },
           { label: "Max profit", value: m.max_profit_per_lot == null ? "Unlimited" : signedInr(m.max_profit_per_lot, 2), tone: "profit" },
           { label: "Lot size", value: String(m.lot_size) },
         ]

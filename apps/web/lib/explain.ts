@@ -2,9 +2,9 @@ const MODEL = "qwen/qwen3.8-27b";
 
 const SYSTEM = `You explain options strategy recommendations for Indian retail traders (NSE, rupees).
 You receive a JSON decision computed by a quant model. Use ONLY the numbers and reasons in it; never invent prices, strikes or probabilities.
-Glossary: pop = probability of profit at expiry; ev_per_lot = expected value in rupees for the position; net_premium > 0 is a debit paid, < 0 a credit received (per share); atm_iv and realized_vol_30d are annualized decimals (0.24 = 24%); iv_rv_ratio > 1 means options are priced rich vs recent movement; undefined_risk max loss is a 2-sigma move estimate.
+Glossary: pop and ev_per_lot are modeled probability of profit and expected rupee P&L at expiry. When estimated_trading_costs is present, EV includes estimated_costs_per_lot. Actual costs can differ. The score ranks strategies and is not a probability. Never promise returns. Net premium above zero is a debit per share, below zero a credit. ATM IV and realized volatility are annualized decimals (0.24 = 24%). An undefined_risk position has unlimited potential loss regardless of any stored estimate.
 Write plain text in exactly these sections, each starting with a line "## <title>":
-## Recommendation — 2-3 sentences: which strategy, its legs (buy/sell, CE/PE, strike), and score. If best is null, say no strategy is viable and why.
+## Recommendation — 2-3 sentences: which strategy, its legs (buy/sell, CE/PE, strike), and score. If best is null, explain no_trade_reason and do not suggest a trade even if the quant_only benchmark picked one.
 ## Why this strategy — 3-5 "- " bullets tying it to the user's view, max loss budget, pop, ev, reward/risk and the IV vs realized vol regime.
 ## Risks — 2-3 "- " bullets: max loss, breakevens, what market move hurts it.
 ## Other strategies — one "- " bullet per other strategy in ranked order: "<Name> (score N, viable|not viable): <short reason>".
@@ -58,7 +58,8 @@ export async function explainDecision(decision: unknown) {
     let response = await request();
     if (response.status === 429) {
       const wait = Number(response.headers.get("retry-after") ?? 3) * 1000;
-      await new Promise((r) => setTimeout(r, Number.isFinite(wait) ? wait : 3000));
+      // Cap the wait: an uncapped retry-after can hold the explanation for as long as the provider asks.
+      await new Promise((r) => setTimeout(r, Math.min(Number.isFinite(wait) ? wait : 3000, 3000)));
       response = await request();
     }
     if (!response.ok) {
@@ -72,4 +73,17 @@ export async function explainDecision(decision: unknown) {
     console.warn("Explanation unavailable:", error);
     return null;
   }
+}
+
+const pendingExplanations = new Map<string, Promise<string | null>>();
+
+/** One Groq call per score while it is in flight. A later request reuses the saved summary instead. */
+export function explainOnce(key: string, decision: unknown) {
+  const existing = pendingExplanations.get(key);
+  if (existing) return existing;
+  const work = explainDecision(decision).finally(() => {
+    pendingExplanations.delete(key);
+  });
+  pendingExplanations.set(key, work);
+  return work;
 }

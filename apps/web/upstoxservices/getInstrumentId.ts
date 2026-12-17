@@ -6,6 +6,8 @@ async function searchUpstoxInstruments(params: Record<string, string | number>) 
       "https://api.upstox.com/v2/instruments/search",
       {
         params,
+        timeout: 8_000,
+        signal: AbortSignal.timeout(8_000),
         headers: {
           Authorization: `Bearer ${process.env.UPSTOX_API_KEY}`,
           "Content-Type": "application/json",
@@ -13,13 +15,21 @@ async function searchUpstoxInstruments(params: Record<string, string | number>) 
       },
     );
     return response.data?.data;
-  } catch {
-    return null;
+  } catch (error) {
+    // A timeout or network failure is not an empty result. Falling through would pick another expiry and cache it.
+    throw error instanceof Error ? error : new Error("Instrument search failed");
   }
 }
 
+const INSTRUMENT_TTL_MS = 10 * 60 * 1000;
+const instrumentCache = new Map<string, { at: number; instruments: unknown }>();
+
 export async function getInstrumentId(company: string) {
   const query = company.trim();
+  const cached = instrumentCache.get(query.toUpperCase());
+  if (cached && Date.now() - cached.at < INSTRUMENT_TTL_MS) {
+    return cached.instruments as Awaited<ReturnType<typeof searchUpstoxInstruments>>;
+  }
 
   // Try current_month first
   let instruments = await searchUpstoxInstruments({
@@ -56,5 +66,6 @@ export async function getInstrumentId(company: string) {
     throw new Error(`No instruments found for "${company}"`);
   }
 
+  instrumentCache.set(query.toUpperCase(), { at: Date.now(), instruments });
   return instruments;
 }

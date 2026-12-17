@@ -66,8 +66,10 @@ export {
   rankDecision,
   realizedVol,
   scoreStrategies,
+  DEFAULT_TRADING_COST_ASSUMPTIONS,
 } from "./decision";
-export type { Chain as DecisionChain, Leg as DecisionLeg } from "./decision";
+export type { Chain as DecisionChain, Leg as DecisionLeg, TradingCostAssumptions } from "./decision";
+export { evaluateExpiry } from "./evaluate-expiry";
 
 export { STALE_AFTER_MS, applyView, buildChain, evaluate } from "./derivativesBoard";
 export type {

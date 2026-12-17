@@ -233,6 +233,13 @@ export function MobileBottomNav({
               Account &amp; Security
             </span>
             <Link
+              href="/dashboard/paper"
+              onClick={() => setAccountSheetOpen(false)}
+              className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-accent"
+            >
+              <ChartLineUpIcon className="size-4" /> Paper trading
+            </Link>
+            <Link
               href="/account/settings"
               onClick={() => setAccountSheetOpen(false)}
               className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"

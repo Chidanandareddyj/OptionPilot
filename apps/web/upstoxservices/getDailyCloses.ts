@@ -6,6 +6,7 @@ export async function getDailyCloses(instrument_key: string, days = 45) {
   const response = await fetch(
     `https://api.upstox.com/v3/historical-candle/${encodeURIComponent(instrument_key)}/days/1/${isoDate(now)}/${isoDate(now - days * 864e5)}`,
     {
+      signal: AbortSignal.timeout(8_000),
       headers: {
         Authorization: `Bearer ${process.env.UPSTOX_API_KEY}`,
         Accept: "application/json",

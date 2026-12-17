@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleHalfIcon, ClockCounterClockwiseIcon, GearIcon, SignOutIcon } from "@phosphor-icons/react";
+import { ChartLineUpIcon, CircleHalfIcon, ClockCounterClockwiseIcon, GearIcon, SignOutIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -57,6 +57,11 @@ export function AvatarMenu({
           <DropdownMenuItem className={ITEM} asChild>
             <Link href="/account/settings">
               <GearIcon /> Settings
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem className={ITEM} asChild>
+            <Link href="/dashboard/paper">
+              <ChartLineUpIcon /> Paper trading
             </Link>
           </DropdownMenuItem>
           {onOpenHistory ? (

@@ -43,6 +43,12 @@ OptionPilot is an options strategy analysis platform for Indian markets. It comb
 - 🕘 Supports analysis history, account settings, and opt-in push alerts.
 - 🧩 Shares core TypeScript models, payoff calculations, market-feed rules, and design tokens between web and mobile.
 
+## Paper trading
+
+Every scored recommendation from web or mobile is logged as a one-lot simulation, including decisions to skip. The web dashboard’s **Paper trading** view compares net results at expiry with the quantitative baseline. It uses the underlying’s daily close as a settlement proxy. No order is sent to a broker.
+
+Apply the Prisma migration before deploying the new recommendation route. See [setup, assumptions and validation](RECOMMENDATION_VALIDATION.md) for the scheduler, cost configuration and reporting limits.
+
 ## Architecture
 
 ```mermaid
@@ -218,7 +224,9 @@ For a deployed relay, set `NEXT_PUBLIC_RELAY_URL` in the web app to its public H
 | `UPSTOX_ANALYTICS_TOKEN` | Relay | Upstox market-data WebSocket access token. |
 | `PORT` | Relay (optional) | HTTP listen port; defaults to `8787`. |
 | `ALLOWED_ORIGIN` | Relay (optional) | CORS origin for stream clients; defaults to `*`. Set explicitly in deployments. |
-| `CRON_SECRET` | Web (optional) | Authorizes the scheduled alerts endpoint. |
+| `CRON_SECRET` | Web (scheduled jobs) | Authorizes alerts and automatic paper settlement. |
+| `PAPER_FEE_PER_ORDER_INR` | Web (optional) | Estimated fee per leg order, default 20. |
+| `PAPER_SLIPPAGE_PER_UNIT_INR` | Web (optional) | Estimated entry slippage per unit, default 0.50. |
 | `NEON_API_KEY`, `NEON_PROJECT_ID`, `NEON_BRANCH_ID` | Web (optional) | Enables server-side Neon Auth user deletion when all three are provided. |
 | `EXPO_PUBLIC_API_BASE_URL` | Mobile (optional) | Web API base URL; defaults to `https://www.optionpilot.tech`. |
 

@@ -29,7 +29,7 @@ describe("useDecide", () => {
     await act(async () => hook.result.current.mutate({ view: "neutral", maxLoss: 20000 }));
     await waitFor(() => expect(hook.result.current.isSuccess).toBe(true));
 
-    expect(JSON.parse(String(api.calls[0].init?.body))).toEqual({ view: "neutral", maxLoss: 20000, analysisId: "an-1" });
+    expect(JSON.parse(String(api.calls[0].init?.body))).toEqual({ view: "neutral", maxLoss: 20000, analysisId: "an-1", deferExplanation: true });
     expect(cached().decision).toEqual(decision);
     expect(initialCompareState(cached().decision).single).toEqual(decision);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ANALYSES_KEY });

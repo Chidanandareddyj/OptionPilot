@@ -28,6 +28,13 @@ const STRATEGIES: Record<string, { views: View[]; legs: LegSpec[] }> = {
 const MIN_OI_LOTS = 10;
 const YEAR_MS = 365 * 864e5;
 
+/** Estimates only; configurable assumptions, not a representation of actual broker or tax rates. */
+export type TradingCostAssumptions = { flatPerOrder: number; slippagePerUnit: number };
+export const DEFAULT_TRADING_COST_ASSUMPTIONS: TradingCostAssumptions = {
+  flatPerOrder: 20,
+  slippagePerUnit: 0.5,
+};
+
 const round = (value: number) => Math.round(value * 100) / 100;
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const pct = (value: number) => `${Math.round(value * 100)}%`;
@@ -51,45 +58,56 @@ function normCdf(z: number) {
   return z >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;
 }
 
-// ponytail: lognormal with one flat ATM vol ignores skew, and 1-point steps get coarse for low-priced underlyings.
-export function analyzeLegs(legs: Leg[], spot: number, vol: number, years: number) {
+// Integrate each linear payoff segment under a zero-drift lognormal model.
+// This assumes one flat volatility, with a fixed cost per underlying unit.
+export function analyzeLegs(legs: Leg[], spot: number, vol: number, years: number, fixedCosts = 0) {
   const sd = vol * Math.sqrt(years);
-  const strikes = legs.map((leg) => leg.strike);
-  const lo = Math.max(1, Math.floor(Math.min(spot * Math.exp(-4 * sd), ...strikes)));
-  const hi = Math.ceil(Math.max(spot * Math.exp(4 * sd), ...strikes));
-  const cdf = (price: number) => normCdf((Math.log(price / spot) + (sd * sd) / 2) / sd);
+  if (![spot, vol, years, sd].every((x) => Number.isFinite(x) && x > 0) || !Number.isFinite(fixedCosts) || fixedCosts < 0) {
+    throw new Error("Invalid spot, volatility or time to expiry");
+  }
+  const boundaries = [0, ...new Set(legs.map((leg) => leg.strike))].sort((a, b) => a - b);
+  const z = (price: number) => Math.log(price / spot) / sd + sd / 2;
+  const cdf = (price: number) => normCdf(z(price));
+  // E[S * 1{S <= price}] for terminal underlying price S.
+  const moment = (price: number) => spot * normCdf(z(price) - sd);
 
   let ev = 0;
   let pop = 0;
-  let prev = 0;
   const breakevens: number[] = [];
-  for (let price = lo; price <= hi; price++) {
-    const pl = payoff(legs, price);
-    const mass = (price === hi ? 1 : cdf(price + 0.5)) - (price === lo ? 0 : cdf(price - 0.5));
-    ev += mass * pl;
-    if (pl > 0) pop += mass;
-    if (price > lo && prev > 0 !== pl > 0) breakevens.push(round(price - 1 + prev / (prev - pl)));
-    prev = pl;
+  const kinks = boundaries.map((price) => payoff(legs, price));
+  let slope = 0;
+  for (const [i, lo] of boundaries.entries()) {
+    const hi = boundaries[i + 1] ?? Infinity;
+    slope = legs.reduce((sum, leg) => sum + (leg.type === "CE"
+      ? (leg.strike <= lo ? leg.qty : 0)
+      : (leg.strike > lo ? -leg.qty : 0)), 0);
+    const mass = cdf(hi) - cdf(lo);
+    const pl = kinks[i] - fixedCosts;
+    ev += (pl - slope * lo) * mass + slope * (moment(hi) - moment(lo));
+    if (!slope) {
+      if (pl > 0) pop += mass;
+      continue;
+    }
+    const root = lo - pl / slope;
+    if (root >= lo && root < hi && root > 0) breakevens.push(round(root));
+    const split = cdf(clamp(root, lo, hi));
+    pop += slope > 0 ? cdf(hi) - split : split - cdf(lo);
   }
 
   // Payoff is piecewise linear with kinks at strikes, so extremes sit at 0, a strike, or infinity.
-  const callQty = legs.reduce((sum, leg) => sum + (leg.type === "CE" ? leg.qty : 0), 0);
-  const kinks = [0, ...strikes].map((price) => payoff(legs, price));
-  const undefinedRisk = callQty < 0;
-  const twoSigma = [spot * Math.exp(-2 * sd), spot * Math.exp(2 * sd)].map((price) => payoff(legs, price));
-
   return {
     ev,
-    pop,
-    maxProfit: callQty > 0 ? null : Math.max(...kinks),
-    maxLoss: -Math.min(...(undefinedRisk ? twoSigma : kinks)),
+    pop: clamp(pop, 0, 1),
+    maxProfit: slope > 0 ? null : Math.max(...kinks) - fixedCosts,
+    maxLoss: slope < 0 ? null : Math.max(0, fixedCosts - Math.min(...kinks)),
     breakevens,
-    undefinedRisk,
+    undefinedRisk: slope < 0,
   };
 }
 
 export function realizedVol(closesNewestFirst: number[]) {
   const closes = closesNewestFirst.slice(0, 31);
+  if (closes.some((value) => !Number.isFinite(value) || value <= 0)) return null;
   const returns = closes.slice(1).map((close, i) => Math.log(closes[i] / close));
   if (returns.length < 10) return null;
   const mean = returns.reduce((a, b) => a + b, 0) / returns.length;
@@ -104,6 +122,7 @@ export function scoreStrategies({
   closes,
   view,
   maxLoss,
+  tradingCosts = DEFAULT_TRADING_COST_ASSUMPTIONS,
   now = Date.now(),
 }: {
   result: Record<string, unknown>;
@@ -112,23 +131,29 @@ export function scoreStrategies({
   closes: number[];
   view: View;
   maxLoss: number;
+  tradingCosts?: TradingCostAssumptions;
   now?: number;
 }) {
   if (!chain.data.length) throw new Error("No option chain data found");
-  const quotes = new Map<string, MarketData>();
+  if (!Number.isSafeInteger(lotSize) || lotSize <= 0 || !Number.isFinite(maxLoss) || maxLoss <= 0 ||
+    !Number.isFinite(tradingCosts.flatPerOrder) || tradingCosts.flatPerOrder < 0 ||
+    !Number.isFinite(tradingCosts.slippagePerUnit) || tradingCosts.slippagePerUnit < 0) {
+    throw new Error("Invalid lot size or loss budget");
+  }
+  const quotes = new Map<string, { strike: number; type: Leg["type"]; data?: MarketData }>();
   for (const row of chain.data) {
-    for (const side of [row.call_options, row.put_options]) {
-      if (side) quotes.set(side.instrument_key, side.market_data ?? {});
+    for (const [type, side] of [["CE", row.call_options], ["PE", row.put_options]] as const) {
+      if (side?.instrument_key) quotes.set(side.instrument_key, { strike: row.strike_price, type, data: side.market_data });
     }
   }
 
   const spot = chain.data[0].underlying_spot_price;
   const atm = chain.data.reduce((a, b) => (Math.abs(b.strike_price - spot) < Math.abs(a.strike_price - spot) ? b : a));
-  const atmIvs = [atm.call_options, atm.put_options].map((side) => side?.option_greeks?.iv ?? 0).filter((iv) => iv > 0);
+  const atmIvs = [atm.call_options, atm.put_options].map((side) => side?.option_greeks?.iv ?? 0).filter((iv) => Number.isFinite(iv) && iv > 0);
   const rv = realizedVol(closes);
   // Upstox v2 chain reports iv in percent (observed 23.99 for a ~24% ATM vol).
-  const iv = atmIvs.length ? atmIvs.reduce((a, b) => a + b, 0) / atmIvs.length / 100 : rv;
-  if (!iv) throw new Error("No implied or realized volatility available");
+  if (!atmIvs.length) throw new Error("No ATM implied volatility available");
+  const iv = atmIvs.reduce((a, b) => a + b, 0) / atmIvs.length / 100;
   const expiry_date = String(result.expiry_date);
   const years = expiryMsLeft(expiry_date, now) / YEAR_MS;
 
@@ -137,37 +162,50 @@ export function scoreStrategies({
     if (!stored) return { key, viable: false, quant: 0, reasons: ["missing from analysis"], metrics: null };
 
     const reasons: string[] = [];
-    let viable = true;
+    const fits = spec.views.includes(view);
     const legs: Leg[] = spec.legs.map(([type, qty, strikeField, keyField]) => {
       const strike = Number(stored[strikeField]);
       const instrument_key = String(stored[keyField]);
-      const quote = quotes.get(instrument_key);
+      const contract = quotes.get(instrument_key);
+      const quote = contract?.type === type && contract.strike === strike && Number.isFinite(strike) && strike > 0
+        ? contract.data : undefined;
       const bid = quote?.bid_price ?? 0;
       const ask = quote?.ask_price ?? 0;
       const oi = quote?.oi ?? 0;
-      const liquid = bid > 0 && ask > 0 && oi >= MIN_OI_LOTS * lotSize;
+      const liquid = [bid, ask, oi].every(Number.isFinite) && bid > 0 && ask >= bid && oi >= MIN_OI_LOTS * lotSize;
       if (!quote) reasons.push(`${type} ${strike} not in current chain`);
       else if (!liquid) reasons.push(`${type} ${strike} illiquid (bid ${bid}, ask ${ask}, oi ${oi})`);
-      if (!liquid) viable = false;
-      return { type, strike, qty, instrument_key, premium: liquid ? (bid + ask) / 2 : (quote?.ltp ?? 0) };
+      return { type, strike, qty, instrument_key, premium: qty > 0 ? ask : bid };
     });
+    if (reasons.length) return { key, viable: false, fits_view: fits, quant: 0, reasons, metrics: null };
 
-    const m = analyzeLegs(legs, spot, iv, years);
     const netPremium = legs.reduce((sum, leg) => sum + leg.qty * leg.premium, 0);
+    const estimatedCostsPerLot = round(
+      legs.length * tradingCosts.flatPerOrder +
+      legs.reduce((sum, leg) => sum + Math.abs(leg.qty), 0) * lotSize * tradingCosts.slippagePerUnit,
+    );
+    const m = analyzeLegs(legs, spot, iv, years, estimatedCostsPerLot / lotSize);
+    const netEvPerLot = m.ev * lotSize;
+    const grossEvPerLot = netEvPerLot + estimatedCostsPerLot;
     const seller = netPremium < 0;
-    const fits = spec.views.includes(view);
-    const lossPerLot = m.maxLoss * lotSize;
-    const rewardRisk = m.maxProfit !== null && m.maxLoss > 0 ? m.maxProfit / m.maxLoss : null;
+    const lossPerLot = m.maxLoss === null ? null : round(m.maxLoss * lotSize);
+    const rewardRisk = m.maxProfit !== null && m.maxLoss ? Math.max(0, m.maxProfit) / m.maxLoss : null;
     const volEdge = rv ? clamp(iv / rv - 1, -0.5, 0.5) * (seller ? 1 : -1) : 0;
 
-    if (lossPerLot > maxLoss) {
-      viable = false;
+    const viable = fits && lossPerLot !== null && lossPerLot > 0 && lossPerLot <= maxLoss &&
+      netEvPerLot > 0 && (m.maxProfit === null || round(m.maxProfit * lotSize) > 0);
+    if (netEvPerLot <= 0) reasons.push(`estimated net EV ${rupees(netEvPerLot)}/lot is not positive; abstain`);
+    if (lossPerLot === 0) reasons.push("zero modeled risk, verify quotes");
+    if (m.maxProfit !== null && round(m.maxProfit * lotSize) <= 0) reasons.push("no profitable expiry price");
+    if (lossPerLot !== null && lossPerLot > maxLoss) {
       reasons.push(`max loss ${rupees(lossPerLot)}/lot exceeds budget ${rupees(maxLoss)}`);
     }
     reasons.push(
       `POP ${pct(m.pop)}`,
-      `EV ${rupees(m.ev * lotSize)}/lot`,
-      `max loss ${rupees(lossPerLot)}/lot${m.undefinedRisk ? " at 2-sigma move (undefined risk)" : ""}`,
+      `gross EV ${rupees(grossEvPerLot)}/lot`,
+      `estimated costs ${rupees(estimatedCostsPerLot)}/lot (flat ₹${tradingCosts.flatPerOrder}/order + ₹${tradingCosts.slippagePerUnit}/unit)`,
+      `net modeled EV ${rupees(netEvPerLot)}/lot`,
+      lossPerLot === null ? "unlimited loss exceeds any finite budget" : `max loss ${rupees(lossPerLot)}/lot`,
       m.maxProfit === null ? "unlimited upside" : `max profit ${rupees(m.maxProfit * lotSize)}/lot`,
       fits ? `fits ${view} view` : `does not fit ${view} view (suits ${spec.views.join("/")})`,
       rv
@@ -179,7 +217,7 @@ export function scoreStrategies({
     const quant = clamp(
       50 +
         30 * (m.pop - 0.5) +
-        20 * clamp(m.maxLoss > 0 ? m.ev / m.maxLoss : 0, -1, 1) +
+        20 * clamp(m.maxLoss ? m.ev / m.maxLoss : 0, -1, 1) +
         10 * (rewardRisk === null ? (m.maxProfit === null ? 1 : 0) : clamp(Math.log(rewardRisk), -1, 1)) +
         20 * volEdge +
         (fits ? 15 : -40) -
@@ -191,16 +229,21 @@ export function scoreStrategies({
     return {
       key,
       viable,
+      fits_view: fits,
       quant,
       reasons,
       metrics: {
-        legs: legs.map((leg) => ({ ...leg, premium: round(leg.premium) })),
+        // Preserve entry precision so replay agrees with the per-lot risk calculation.
+        legs,
         net_premium: round(netPremium),
         lot_size: lotSize,
         pop: round(m.pop),
-        ev_per_lot: round(m.ev * lotSize),
+        ev_per_lot: round(netEvPerLot),
+        gross_ev_per_lot: round(grossEvPerLot),
+        estimated_costs_per_lot: estimatedCostsPerLot,
+        estimated_cost_model: { ...tradingCosts, label: "estimated configurable assumptions; not actual broker or tax rates" },
         max_profit_per_lot: m.maxProfit === null ? null : round(m.maxProfit * lotSize),
-        max_loss_per_lot: round(lossPerLot),
+        max_loss_per_lot: lossPerLot,
         reward_risk: rewardRisk === null ? null : round(rewardRisk),
         breakevens: m.breakevens,
         undefined_risk: m.undefinedRisk,
@@ -211,6 +254,7 @@ export function scoreStrategies({
 
   return {
     context: {
+      engine_version: "bid-ask-cost-v3",
       underlying_key: result.underlying_key,
       expiry_date,
       spot,
@@ -221,6 +265,7 @@ export function scoreStrategies({
       lot_size: lotSize,
       view,
       max_loss_budget: maxLoss,
+      estimated_trading_costs: { ...tradingCosts, label: "estimated configurable assumptions; not actual broker or tax rates" },
     },
     strategies,
   };
@@ -243,16 +288,34 @@ export function rankDecision(
     })
     .sort((a, b) => Number(b.viable) - Number(a.viable) || b.score - a.score);
 
-  const pick = llm && strategies.find((s) => s.viable && s.key === llm.best);
-  const best = pick
-    ? { key: pick.key, source: "llm" as const }
-    : strategies[0]?.viable
-      ? { key: strategies[0].key, source: "quant" as const }
-      : null;
+  // The displayed score decides. The model moves that score through its 40% share,
+  // and source is "llm" only when its pick is also the top viable blended score.
+  const top = strategies[0]?.viable ? strategies[0] : null;
+  const tiedPick =
+    llm && top
+      ? strategies.find((s) => s.viable && s.key === llm.best && s.score === top.score)
+      : undefined;
+  const modelAbstained = llm?.best === "none";
+  const chosen = modelAbstained ? null : tiedPick ?? top;
+  if (tiedPick && tiedPick !== top) {
+    strategies.splice(strategies.indexOf(tiedPick), 1);
+    strategies.unshift(tiedPick);
+  }
+  const best = chosen
+    ? { key: chosen.key, source: llm && llm.best === chosen.key ? ("llm" as const) : ("quant" as const) }
+    : null;
+  // Match the quant-only fallback's displayed precision and stable catalogue
+  // order even when model scores changed the order of the displayed list.
+  const quantTop = scored.strategies.filter((strategy) => strategy.viable)
+    .sort((a, b) => round(b.quant) - round(a.quant))[0];
 
   return {
     ...scored.context,
     best,
+    quant_only: quantTop ? { key: quantTop.key, source: "quant" as const } : null,
+    no_trade_reason: best ? null : modelAbstained
+      ? "The model explicitly abstained; no trade is recommended."
+      : "No strategy has positive modeled net EV within the loss budget.",
     llm: llm ? ("ok" as const) : ("unavailable" as const),
     llm_best: llm ? { choice: llm.best, confidence: llm.confidence } : null,
     strategies,
