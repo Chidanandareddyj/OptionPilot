@@ -97,6 +97,14 @@ export function createApi(apiFetch: ApiFetch) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(decision),
       }),
+
+    /** Loads the explanation after the ranking has already been returned. */
+    explain: (body: { analysisId: string; pane?: DecideRequest["pane"] }) =>
+      request<{ summary: string | null; scored_at?: string | null }>("/api/decide/explain", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      }),
   };
 }
 

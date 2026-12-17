@@ -1,4 +1,4 @@
-import { mergeCompareDecision, type AnalysisDetail, type DecideRequest } from "@optionpilot/shared";
+import { mergeCompareDecision, type AnalysisDetail, type DecideRequest, type DecideResponse } from "@optionpilot/shared";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useAuth } from "@/lib/auth";
@@ -82,10 +82,32 @@ export function useDecide(analysisId: string) {
     // Fail at once when offline, so the sheet can say so, rather than wait for the network.
     networkMode: "always",
     onSuccess: (decision, request) => {
-      queryClient.setQueryData<AnalysisDetail>(analysisKey(analysisId), (saved) =>
-        saved && { ...saved, decision: request.pane ? mergeCompareDecision(saved.decision, request.pane, decision) : decision },
-      );
+      const write = (next: DecideResponse) => {
+        queryClient.setQueryData<AnalysisDetail>(analysisKey(analysisId), (saved) =>
+          saved && { ...saved, decision: request.pane ? mergeCompareDecision(saved.decision, request.pane, next) : next },
+        );
+      };
+      write(decision);
       void queryClient.invalidateQueries({ queryKey: ANALYSES_KEY });
+      if (!decision.summary) {
+        void api
+          .explain({ analysisId, pane: request.pane })
+          .then((explained) => {
+            if (typeof explained.summary !== "string" || !explained.summary.trim()) return;
+            const scoredAt = (decision as { scored_at?: string }).scored_at;
+            if (explained.scored_at && scoredAt && explained.scored_at !== scoredAt) return;
+            queryClient.setQueryData<AnalysisDetail>(analysisKey(analysisId), (saved) => {
+              if (!saved) return saved;
+              const stored = request.pane
+                ? (saved.decision as { left?: { scored_at?: string }; right?: { scored_at?: string } } | null)?.[request.pane]
+                : (saved.decision as { scored_at?: string } | null);
+              if (scoredAt && stored?.scored_at && stored.scored_at !== scoredAt) return saved;
+              const next = { ...decision, summary: explained.summary };
+              return { ...saved, decision: request.pane ? mergeCompareDecision(saved.decision, request.pane, next) : next };
+            });
+          })
+          .catch(() => {});
+      }
     },
   });
 }

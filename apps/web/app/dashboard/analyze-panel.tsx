@@ -1,7 +1,7 @@
 "use client";
 
 import { ChartLineUpIcon, WarningIcon } from "@phosphor-icons/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -43,9 +43,9 @@ function PendingState({ symbol }: { symbol: string }) {
 }
 
 export default function AnalyzePanel({ history, user }: { history: Snapshot[]; user: ShellUser }) {
-  const router = useRouter();
   const params = useSearchParams();
   const [company, setCompany] = useState("");
+  const [saved, setSaved] = useState(history);
   const [active, setActive] = useState<Snapshot | null>(history[0] ?? null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -69,8 +69,9 @@ export default function AnalyzePanel({ history, user }: { history: Snapshot[]; u
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Analysis failed");
       const { id, ...result } = data;
-      setActive({ id, company: target, result });
-      router.refresh();
+      const snapshot = { id, company: target, result, createdAt: new Date() };
+      setActive(snapshot);
+      setSaved((prev) => [snapshot, ...prev.filter((item) => item.id !== id)].slice(0, 20));
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -186,7 +187,7 @@ export default function AnalyzePanel({ history, user }: { history: Snapshot[]; u
       <HistorySheet
         open={historyOpen}
         onOpenChange={setHistoryOpen}
-        history={history}
+        history={saved}
         activeId={active?.id}
         onPick={(item) => {
           setActive(item);

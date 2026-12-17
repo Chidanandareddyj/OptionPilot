@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { ActionBar, useActionBarClearance } from "@/components/analysis/ActionBar";
 import { AnalysisHeader } from "@/components/analysis/AnalysisHeader";
@@ -50,8 +50,9 @@ export default function AnalysisScreen() {
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const [panel, setPanel] = useState<PanelKey>("payoff");
   const [picking, setPicking] = useState(false);
-  const [scrollY, setScrollY] = useState(0);
-  const [switcherTop, setSwitcherTop] = useState<number | null>(null);
+  const [solid, setSolid] = useState(false);
+  const [stuck, setStuck] = useState(false);
+  const switcherTopRef = useRef<number | null>(null);
 
   // Compare and Recommend send a strategy back here. `at` changes with each send, so choosing the same one twice still lands.
   const request = requested ? `${requested}@${at ?? ""}` : null;
@@ -68,7 +69,14 @@ export default function AnalysisScreen() {
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => setScrollY(event.nativeEvent.contentOffset.y);
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = event.nativeEvent.contentOffset.y;
+    const nextSolid = y > SOLID_AFTER;
+    const top = switcherTopRef.current;
+    const nextStuck = top !== null && y + navHeight >= top;
+    setSolid((current) => (current === nextSolid ? current : nextSolid));
+    setStuck((current) => (current === nextStuck ? current : nextStuck));
+  };
 
   if (!analysis || !header || !strategy) {
     return (
@@ -94,8 +102,6 @@ export default function AnalysisScreen() {
     { value: "table", label: "Payoff table", count: strategy.payoffTable.length },
     { value: "legs", label: "Legs", count: strategy.legs.length },
   ];
-  const stuck = switcherTop !== null && scrollY + navHeight >= switcherTop;
-  const solid = scrollY > SOLID_AFTER;
 
   return (
     <View className="flex-1 bg-background">
@@ -117,7 +123,9 @@ export default function AnalysisScreen() {
         </View>
         <View
           className={cn("mt-3", stuck && "opacity-0")}
-          onLayout={(event: LayoutChangeEvent) => setSwitcherTop(event.nativeEvent.layout.y)}
+          onLayout={(event: LayoutChangeEvent) => {
+            switcherTopRef.current = event.nativeEvent.layout.y;
+          }}
         >
           <SegmentedControl segments={segments} value={panel} onChange={setPanel} />
         </View>

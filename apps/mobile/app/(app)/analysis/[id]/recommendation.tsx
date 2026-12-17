@@ -29,7 +29,7 @@ export default function RecommendationScreen() {
   const detail = useAnalysis(id);
   const analysis = detail.data;
 
-  const [scrollY, setScrollY] = useState(0);
+  const [solid, setSolid] = useState(false);
 
   const header = useMemo(() => (analysis ? analysisHeader(analysis.company, analysis.result) : null), [analysis]);
   const decision = useMemo(() => initialCompareState(analysis?.decision).single, [analysis]);
@@ -40,7 +40,10 @@ export default function RecommendationScreen() {
   const showPayoff = (strategy: string) =>
     router.dismissTo({ pathname: "/analysis/[id]", params: { id, strategy, at: String(Date.now()) } });
 
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => setScrollY(event.nativeEvent.contentOffset.y);
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const nextSolid = event.nativeEvent.contentOffset.y > SOLID_AFTER;
+    setSolid((current) => (current === nextSolid ? current : nextSolid));
+  };
 
   if (!analysis || !header) {
     return (
@@ -63,7 +66,6 @@ export default function RecommendationScreen() {
 
   const pick = decision ? bestPick(decision) : null;
   const summary = decision?.summary?.trim();
-  const solid = scrollY > SOLID_AFTER;
 
   return (
     <View className="flex-1 bg-background">

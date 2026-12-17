@@ -58,7 +58,8 @@ export async function explainDecision(decision: unknown) {
     let response = await request();
     if (response.status === 429) {
       const wait = Number(response.headers.get("retry-after") ?? 3) * 1000;
-      await new Promise((r) => setTimeout(r, Number.isFinite(wait) ? wait : 3000));
+      // Cap the wait: an uncapped retry-after can hold the explanation for as long as the provider asks.
+      await new Promise((r) => setTimeout(r, Math.min(Number.isFinite(wait) ? wait : 3000, 3000)));
       response = await request();
     }
     if (!response.ok) {

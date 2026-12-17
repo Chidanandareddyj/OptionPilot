@@ -191,6 +191,7 @@ export function scoreStrategies({
     return {
       key,
       viable,
+      fits_view: fits,
       quant,
       reasons,
       metrics: {
@@ -243,12 +244,17 @@ export function rankDecision(
     })
     .sort((a, b) => Number(b.viable) - Number(a.viable) || b.score - a.score);
 
-  const pick = llm && strategies.find((s) => s.viable && s.key === llm.best);
-  const best = pick
-    ? { key: pick.key, source: "llm" as const }
-    : strategies[0]?.viable
-      ? { key: strategies[0].key, source: "quant" as const }
-      : null;
+  // The displayed score decides. The model moves that score through its 40% share,
+  // and source is "llm" only when its pick is also the top viable blended score.
+  const top = strategies[0]?.viable ? strategies[0] : null;
+  const tiedPick =
+    llm && top
+      ? strategies.find((s) => s.viable && s.key === llm.best && s.score === top.score)
+      : undefined;
+  const chosen = tiedPick ?? top;
+  const best = chosen
+    ? { key: chosen.key, source: llm && llm.best === chosen.key ? ("llm" as const) : ("quant" as const) }
+    : null;
 
   return {
     ...scored.context,

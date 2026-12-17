@@ -4,7 +4,6 @@ import { getOptions } from "@/upstoxservices/getOptions";
 
 import { BadRequestError, mergeCompareDecision, parseDecideInput, UnauthorizedError } from "@optionpilot/shared";
 import { expiryMsLeft, rankDecision, scoreStrategies } from "@optionpilot/shared";
-import { explainDecision } from "@/lib/explain";
 import { askMercury } from "@/lib/mercury";
 import { getRequestUserId } from "@/lib/auth/request-user";
 import { prisma } from "@/lib/db";
@@ -12,12 +11,19 @@ import type { Prisma } from "@/generated/prisma/client";
 import { NextResponse } from "next/server";
 
 export async function POST(request: Request) {
+  const started = Date.now();
+  const marks: Record<string, number> = {};
+  const mark = (step: string) => {
+    marks[step] = Date.now() - started;
+  };
   try {
     const userId = await getRequestUserId(request);
+    mark("auth");
 
     const { analysisId, view, maxLoss, pane } = parseDecideInput(await request.json().catch(() => null));
 
     const analysis = await prisma.analysis.findFirst({ where: { id: analysisId, userId } });
+    mark("db");
     if (!analysis) {
       return NextResponse.json({ error: "Analysis not found" }, { status: 404 });
     }
@@ -36,6 +42,7 @@ export async function POST(request: Request) {
       getLotSize(underlying_key, expiry_date),
       getDailyCloses(underlying_key).catch(() => []),
     ]);
+    mark("chain");
 
     const scored = scoreStrategies({ result, chain, lotSize, closes, view, maxLoss });
     const llm = await askMercury(
@@ -50,8 +57,10 @@ export async function POST(request: Request) {
       },
       scored.strategies.map(({ key }) => key),
     );
+    mark("model");
     const ranked = rankDecision(scored, llm);
-    const decision = { ...ranked, summary: await explainDecision(ranked) };
+    // Return the ranking now. The explanation is fetched separately so a slow model cannot hold the score.
+    const decision = { ...ranked, summary: null, scored_at: new Date().toISOString() };
 
     const stored = pane ? mergeCompareDecision(analysis.decision, pane, decision) : decision;
 
@@ -63,6 +72,8 @@ export async function POST(request: Request) {
       },
     });
 
+    mark("save");
+    console.info("[decide]", marks);
     return NextResponse.json(decision);
   } catch (error) {
     if (error instanceof UnauthorizedError) {

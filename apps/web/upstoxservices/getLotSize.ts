@@ -2,6 +2,7 @@ export async function getLotSize(underlying_key: string, expiry_date: string) {
   const response = await fetch(
     `https://api.upstox.com/v2/option/contract?${new URLSearchParams({ instrument_key: underlying_key, expiry_date })}`,
     {
+      signal: AbortSignal.timeout(8_000),
       headers: {
         Authorization: `Bearer ${process.env.UPSTOX_API_KEY}`,
         Accept: "application/json",

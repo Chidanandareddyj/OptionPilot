@@ -1,8 +1,7 @@
 "use client";
 
 import { ArrowRightIcon, CheckIcon, SparkleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -130,9 +129,9 @@ function RecommendationPane({
   onDecision: (d: Decision) => void;
   onSelect: (key: string) => void;
 }) {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  const latestScore = useRef<string | undefined>(undefined);
 
   async function decide() {
     if (!analysisId) return;
@@ -152,7 +151,22 @@ function RecommendationPane({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Recommendation failed");
       onDecision(data);
-      router.refresh();
+      latestScore.current = data.scored_at;
+      if (!data.summary && analysisId) {
+        void fetch("/api/decide/explain", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ analysisId, ...(pane ? { pane } : {}) }),
+        })
+          .then(async (explained) => {
+            if (!explained.ok) return;
+            const body = await explained.json();
+            if (typeof body.summary === "string" && body.summary.trim() && body.scored_at === latestScore.current) {
+              onDecision({ ...data, summary: body.summary });
+            }
+          })
+          .catch(() => {});
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {

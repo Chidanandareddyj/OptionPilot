@@ -49,12 +49,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const lot_size =
+    const lotPromise =
       typeof instruments[0]?.lot_size === "number" && instruments[0].lot_size > 0
-        ? instruments[0].lot_size
-        : await getLotSize(underlying_key, expiry_date).catch(() => 1);
-
-    const options = await getOptions(underlying_key, expiry_date);
+        ? Promise.resolve(instruments[0].lot_size)
+        : getLotSize(underlying_key, expiry_date).catch(() => 1);
+    const [lot_size, options] = await Promise.all([lotPromise, getOptions(underlying_key, expiry_date)]);
     const atmStrike = getAtmStrike(options);
 
     if (!atmStrike) {
