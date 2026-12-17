@@ -132,6 +132,43 @@ function RecommendationPane({
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const latestScore = useRef<string | undefined>(undefined);
+  const decisionRef = useRef(decision);
+  const onDecisionRef = useRef(onDecision);
+  useEffect(() => {
+    decisionRef.current = decision;
+    onDecisionRef.current = onDecision;
+  }, [decision, onDecision]);
+
+  const summary = decision?.summary;
+  const scoredAt = decision?.scored_at;
+  const hasDecision = decision != null;
+
+  // A saved recommendation can come back without its explanation: a reload, or a failed explanation request.
+  useEffect(() => {
+    if (!analysisId || !hasDecision || summary?.trim()) return;
+    const expected = scoredAt;
+    let cancelled = false;
+    void fetch("/api/decide/explain", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ analysisId, ...(pane ? { pane } : {}) }),
+    })
+      .then(async (explained) => {
+        if (!explained.ok || cancelled) return;
+        const body = await explained.json();
+        if (cancelled || typeof body.summary !== "string" || !body.summary.trim()) return;
+        const current = decisionRef.current;
+        if (!current || current.summary?.trim()) return;
+        if (expected && current.scored_at && current.scored_at !== expected) return;
+        if (expected && body.scored_at && body.scored_at !== expected) return;
+        if (latestScore.current && body.scored_at && body.scored_at !== latestScore.current) return;
+        onDecisionRef.current({ ...current, summary: body.summary });
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [analysisId, pane, summary, scoredAt, hasDecision]);
 
   async function decide() {
     if (!analysisId) return;
@@ -145,6 +182,7 @@ function RecommendationPane({
           analysisId,
           view,
           maxLoss: Number(maxLoss),
+          deferExplanation: true,
           ...(pane ? { pane } : {}),
         }),
       });
@@ -152,21 +190,6 @@ function RecommendationPane({
       if (!response.ok) throw new Error(data.error || "Recommendation failed");
       onDecision(data);
       latestScore.current = data.scored_at;
-      if (!data.summary && analysisId) {
-        void fetch("/api/decide/explain", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ analysisId, ...(pane ? { pane } : {}) }),
-        })
-          .then(async (explained) => {
-            if (!explained.ok) return;
-            const body = await explained.json();
-            if (typeof body.summary === "string" && body.summary.trim() && body.scored_at === latestScore.current) {
-              onDecision({ ...data, summary: body.summary });
-            }
-          })
-          .catch(() => {});
-      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {

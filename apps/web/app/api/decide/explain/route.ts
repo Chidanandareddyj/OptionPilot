@@ -1,8 +1,8 @@
-import { BadRequestError, PANES, UnauthorizedError, isCompareDecision, mergeCompareDecision, parseStoredDecision, type Pane } from "@optionpilot/shared";
-import { explainDecision } from "@/lib/explain";
+import { BadRequestError, PANES, UnauthorizedError, parseStoredDecision, type Pane } from "@optionpilot/shared";
+import { explainOnce } from "@/lib/explain";
+import { savePaneSummary, saveSingleSummary } from "@/lib/decision-store";
 import { getRequestUserId } from "@/lib/auth/request-user";
 import { prisma } from "@/lib/db";
-import type { Prisma } from "@/generated/prisma/client";
 import { NextResponse } from "next/server";
 
 type Stored = Record<string, unknown> & { summary?: string | null; scored_at?: string };
@@ -40,27 +40,16 @@ export async function POST(request: Request) {
     }
 
     const scoredAt = current.scored_at;
-    const summary = await explainDecision(current);
-
-    const latest = await prisma.analysis.findFirst({ where: { id: analysisId, userId } });
-    const latestDecision = paneDecision(latest?.decision, pane);
-    if (!latest || !latestDecision || latestDecision.scored_at !== scoredAt) {
-      return NextResponse.json({ summary, scored_at: scoredAt ?? null, saved: false });
+    const summary = await explainOnce(`${analysisId}:${pane ?? "single"}:${scoredAt ?? ""}`, current);
+    if (!summary) {
+      return NextResponse.json({ summary: null, scored_at: scoredAt ?? null, saved: false });
     }
 
-    const explained = { ...latestDecision, summary };
-    const stored = pane && isCompareDecision(latest.decision)
-      ? mergeCompareDecision(latest.decision, pane, explained)
-      : pane
-        ? mergeCompareDecision(latest.decision, pane, explained)
-        : explained;
+    const saved = pane
+      ? await savePaneSummary(analysisId, userId, pane, scoredAt, summary)
+      : await saveSingleSummary(analysisId, userId, scoredAt, summary);
 
-    await prisma.analysis.update({
-      where: { id: latest.id },
-      data: { decision: stored as Prisma.InputJsonValue, updatedAt: new Date() },
-    });
-
-    return NextResponse.json({ summary, scored_at: scoredAt ?? null, saved: true });
+    return NextResponse.json({ summary, scored_at: scoredAt ?? null, saved });
   } catch (error) {
     if (error instanceof UnauthorizedError) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

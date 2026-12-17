@@ -53,6 +53,7 @@ export default function AnalysisScreen() {
   const [solid, setSolid] = useState(false);
   const [stuck, setStuck] = useState(false);
   const switcherTopRef = useRef<number | null>(null);
+  const scrollYRef = useRef(0);
 
   // Compare and Recommend send a strategy back here. `at` changes with each send, so choosing the same one twice still lands.
   const request = requested ? `${requested}@${at ?? ""}` : null;
@@ -69,13 +70,18 @@ export default function AnalysisScreen() {
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const y = event.nativeEvent.contentOffset.y;
-    const nextSolid = y > SOLID_AFTER;
+  const updateStuck = (y: number) => {
     const top = switcherTopRef.current;
     const nextStuck = top !== null && y + navHeight >= top;
-    setSolid((current) => (current === nextSolid ? current : nextSolid));
     setStuck((current) => (current === nextStuck ? current : nextStuck));
+  };
+
+  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const y = event.nativeEvent.contentOffset.y;
+    scrollYRef.current = y;
+    const nextSolid = y > SOLID_AFTER;
+    setSolid((current) => (current === nextSolid ? current : nextSolid));
+    updateStuck(y);
   };
 
   if (!analysis || !header || !strategy) {
@@ -125,6 +131,7 @@ export default function AnalysisScreen() {
           className={cn("mt-3", stuck && "opacity-0")}
           onLayout={(event: LayoutChangeEvent) => {
             switcherTopRef.current = event.nativeEvent.layout.y;
+            updateStuck(scrollYRef.current);
           }}
         >
           <SegmentedControl segments={segments} value={panel} onChange={setPanel} />

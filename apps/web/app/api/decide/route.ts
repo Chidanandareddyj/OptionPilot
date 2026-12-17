@@ -2,9 +2,11 @@ import { getDailyCloses } from "@/upstoxservices/getDailyCloses";
 import { getLotSize } from "@/upstoxservices/getLotSize";
 import { getOptions } from "@/upstoxservices/getOptions";
 
-import { BadRequestError, mergeCompareDecision, parseDecideInput, UnauthorizedError } from "@optionpilot/shared";
+import { BadRequestError, parseDecideInput, UnauthorizedError } from "@optionpilot/shared";
 import { expiryMsLeft, rankDecision, scoreStrategies } from "@optionpilot/shared";
 import { askMercury } from "@/lib/mercury";
+import { explainDecision } from "@/lib/explain";
+import { savePaneDecision } from "@/lib/decision-store";
 import { getRequestUserId } from "@/lib/auth/request-user";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
@@ -20,7 +22,11 @@ export async function POST(request: Request) {
     const userId = await getRequestUserId(request);
     mark("auth");
 
-    const { analysisId, view, maxLoss, pane } = parseDecideInput(await request.json().catch(() => null));
+    const body = await request.json().catch(() => null);
+    const { analysisId, view, maxLoss, pane } = parseDecideInput(body);
+    // Older apps expect the explanation in this response. The current web and mobile apps ask to skip that wait.
+    const deferExplanation =
+      !!body && typeof body === "object" && (body as { deferExplanation?: unknown }).deferExplanation === true;
 
     const analysis = await prisma.analysis.findFirst({ where: { id: analysisId, userId } });
     mark("db");
@@ -59,18 +65,20 @@ export async function POST(request: Request) {
     );
     mark("model");
     const ranked = rankDecision(scored, llm);
-    // Return the ranking now. The explanation is fetched separately so a slow model cannot hold the score.
-    const decision = { ...ranked, summary: null, scored_at: new Date().toISOString() };
+    const summary = deferExplanation ? null : await explainDecision(ranked);
+    const decision = { ...ranked, summary, scored_at: new Date().toISOString() };
 
-    const stored = pane ? mergeCompareDecision(analysis.decision, pane, decision) : decision;
-
-    await prisma.analysis.update({
-      where: { id: analysis.id },
-      data: {
-        decision: stored as Prisma.InputJsonValue,
-        updatedAt: new Date(),
-      },
-    });
+    if (pane) {
+      await savePaneDecision(analysis.id, userId, pane, decision);
+    } else {
+      await prisma.analysis.update({
+        where: { id: analysis.id },
+        data: {
+          decision: decision as Prisma.InputJsonValue,
+          updatedAt: new Date(),
+        },
+      });
+    }
 
     mark("save");
     console.info("[decide]", marks);

@@ -7,6 +7,7 @@ export async function getOptions(underlying_key: string, expiry_date: string) {
       expiry_date,
     },
     timeout: 8_000,
+    signal: AbortSignal.timeout(8_000),
     headers: {
       Authorization: `Bearer ${process.env.UPSTOX_API_KEY}`,
       Accept: "application/json",

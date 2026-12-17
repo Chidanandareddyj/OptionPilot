@@ -159,7 +159,7 @@ describe("Which strategy fits? sheet (30 to 32, 34)", () => {
 
     await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith({ pathname: "/analysis/[id]/recommendation", params: { id: "an-1" } }));
     const call = api.calls.find((c) => c.method === "POST")!;
-    expect(JSON.parse(String(call.init?.body))).toEqual({ analysisId: "an-1", view: "volatile", maxLoss: 8000 });
+    expect(JSON.parse(String(call.init?.body))).toEqual({ analysisId: "an-1", view: "volatile", maxLoss: 8000, deferExplanation: true });
   });
 
   it("shows Scoring… and locks the form while it waits", async () => {

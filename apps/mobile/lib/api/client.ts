@@ -95,7 +95,7 @@ export function createApi(apiFetch: ApiFetch) {
       request<DecideResponse>("/api/decide", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(decision),
+        body: JSON.stringify({ ...decision, deferExplanation: true }),
       }),
 
     /** Loads the explanation after the ranking has already been returned. */

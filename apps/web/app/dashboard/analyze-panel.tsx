@@ -52,6 +52,11 @@ export default function AnalyzePanel({ history, user }: { history: Snapshot[]; u
   const [showBoard, setShowBoard] = useState(params.get("view") === "derivatives");
   const [historyOpen, setHistoryOpen] = useState(params.get("history") === "open");
 
+  function rememberDecision(id: string, decision: unknown) {
+    setSaved((prev) => prev.map((item) => (item.id === id ? { ...item, decision } : item)));
+    setActive((prev) => (prev?.id === id ? { ...prev, decision } : prev));
+  }
+
   async function analyze(target: string) {
     target = target.trim();
     if (!target) return;
@@ -130,7 +135,7 @@ export default function AnalyzePanel({ history, user }: { history: Snapshot[]; u
       active={showBoard ? "derivatives" : "terminal"}
       user={user}
       rail={rail}
-      historyCount={history.length}
+      historyCount={saved.length}
       onOpenHistory={() => setHistoryOpen(true)}
       onNavigate={(view) => setShowBoard(view === "derivatives")}
     >
@@ -163,6 +168,7 @@ export default function AnalyzePanel({ history, user }: { history: Snapshot[]; u
             company={active.company}
             analysisId={active.id}
             decision={active.decision}
+            onDecisionSaved={rememberDecision}
           />
         ) : (
           <Empty className="min-h-[420px] rounded-xl bg-card ring-1 ring-foreground/10">

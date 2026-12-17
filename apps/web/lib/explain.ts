@@ -74,3 +74,16 @@ export async function explainDecision(decision: unknown) {
     return null;
   }
 }
+
+const pendingExplanations = new Map<string, Promise<string | null>>();
+
+/** One Groq call per score while it is in flight. A later request reuses the saved summary instead. */
+export function explainOnce(key: string, decision: unknown) {
+  const existing = pendingExplanations.get(key);
+  if (existing) return existing;
+  const work = explainDecision(decision).finally(() => {
+    pendingExplanations.delete(key);
+  });
+  pendingExplanations.set(key, work);
+  return work;
+}

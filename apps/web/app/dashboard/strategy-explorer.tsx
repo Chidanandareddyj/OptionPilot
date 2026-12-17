@@ -88,11 +88,13 @@ export default function StrategyExplorer({
   company,
   analysisId,
   decision: savedDecision,
+  onDecisionSaved,
 }: {
   data: unknown;
   company: string;
   analysisId?: string;
   decision?: unknown;
+  onDecisionSaved?: (id: string, decision: unknown) => void;
 }) {
   const data = (result ?? {}) as Payload;
   const initial = initialCompareState(savedDecision);
@@ -144,14 +146,24 @@ export default function StrategyExplorer({
     detailRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const onSingle = (decision: Decision) => {
+    setSingle(decision);
+    if (analysisId) onDecisionSaved?.(analysisId, decision);
+  };
+
   const onPane = (pane: Pane, decision: Decision) => {
+    let nextLeft = left;
+    let nextRight = right;
     if (pane === "left") {
-      setLeft(decision);
-      if (!right && single) setRight(single);
+      nextLeft = decision;
+      if (!right && single) nextRight = single;
     } else {
-      setRight(decision);
-      if (!left && single) setLeft(single);
+      nextRight = decision;
+      if (!left && single) nextLeft = single;
     }
+    setLeft(nextLeft);
+    setRight(nextRight);
+    if (analysisId) onDecisionSaved?.(analysisId, { compare: true, left: nextLeft, right: nextRight });
     setSelectedByPane((prev) => {
       const next = { ...prev, [pane]: decision.best?.key ?? prev[pane] ?? null };
       const other = pane === "left" ? "right" : "left";
@@ -243,7 +255,7 @@ export default function StrategyExplorer({
         single={single}
         left={left}
         right={right}
-        onSingle={setSingle}
+        onSingle={onSingle}
         onPane={onPane}
         onSelect={(key, pane) => {
           select(key, pane);

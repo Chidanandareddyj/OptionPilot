@@ -7,6 +7,7 @@ async function searchUpstoxInstruments(params: Record<string, string | number>) 
       {
         params,
         timeout: 8_000,
+        signal: AbortSignal.timeout(8_000),
         headers: {
           Authorization: `Bearer ${process.env.UPSTOX_API_KEY}`,
           "Content-Type": "application/json",
@@ -14,8 +15,9 @@ async function searchUpstoxInstruments(params: Record<string, string | number>) 
       },
     );
     return response.data?.data;
-  } catch {
-    return null;
+  } catch (error) {
+    // A timeout or network failure is not an empty result. Falling through would pick another expiry and cache it.
+    throw error instanceof Error ? error : new Error("Instrument search failed");
   }
 }
 
