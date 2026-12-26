@@ -1,0 +1,42 @@
+{
+  "first": "2015-01-30",
+  "last": "2026-11-20",
+  "last_expiry": "2026-11-23",
+  "sessions": 2951,
+  "expiries": 142,
+  "symbols": [
+    "AXISBANK",
+    "BHARTIARTL",
+    "ICICIBANK",
+    "INFY",
+    "LT",
+    "M&M",
+    "MARUTI",
+    "NIFTY",
+    "SBIN",
+    "SUNPHARMA",
+    "TCS"
+  ],
+  "rows": {
+    "training": 31896,
+    "audit": 31896,
+    "atm_replay": 31469,
+    "crosscheck": 32461,
+    "notices": 353
+  },
+  "features": [
+    "symbol",
+    "dte",
+    "weekday",
+    "ret_1",
+    "ret_5",
+    "ret_20",
+    "vol_5",
+    "vol_20",
+    "drawdown_20",
+    "nifty_ret_5",
+    "nifty_vol_20",
+    "india_vix"
+  ],
+  "target": "expiry_log_return"
+}
