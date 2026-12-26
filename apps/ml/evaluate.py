@@ -1,5 +1,6 @@
 """Expanding quarterly out-of-sample forecasts, followed by one full CPU refit."""
 from hashlib import sha256
+import argparse
 import json
 import time
 
@@ -19,9 +20,9 @@ PARAMS = dict(loss_function="MultiQuantile:alpha=" + ",".join(map(str, LEVELS)),
               random_seed=42, thread_count=4, allow_writing_files=False, verbose=False)
 
 
-def fit(train):
+def fit(train, inputs=INPUTS):
     model = CatBoostRegressor(**PARAMS)
-    model.fit(train[INPUTS], train[TARGET], cat_features=["symbol"])
+    model.fit(train[inputs], train[TARGET], cat_features=["symbol"])
     return model
 
 
@@ -39,10 +40,10 @@ def historical(train, test):
     return result
 
 
-def run():
-    OUT.mkdir(parents=True, exist_ok=True)
-    df = duckdb.read_parquet(str(SOURCE)).df().sort_values(["date", "symbol"])
-    if df.duplicated(["date", "symbol"]).any() or (df.date >= df.expiry).any() or df.isna().any().any():
+def run(source=SOURCE, out_dir=OUT, inputs=INPUTS):
+    out_dir.mkdir(parents=True, exist_ok=True)
+    df = duckdb.read_parquet(str(source)).df().sort_values(["date", "symbol"])
+    if df.duplicated(["date", "symbol"]).any() or (df.date >= df.expiry).any() or df[[*INPUTS, TARGET]].isna().any().any():
         raise ValueError("Invalid input panel")
     records, folds = [], []
     for start in pd.date_range("2019-01-01", df.date.max(), freq="QS"):
@@ -50,8 +51,8 @@ def run():
         if train.expiry.max() >= test.date.min():
             raise ValueError("Lookahead")
         before = time.monotonic()
-        model = fit(train)
-        raw = model.predict(test[INPUTS])
+        model = fit(train, inputs)
+        raw = model.predict(test[inputs])
         out = test[["date", "expiry", "symbol", "dte", TARGET]].copy()
         out["fold"] = str(start.date())
         out["crossed"] = (np.diff(raw, axis=1) < 0).any(axis=1)
@@ -67,13 +68,19 @@ def run():
     predictions = pd.concat(records, ignore_index=True)
     if len(predictions) != (df.date >= "2019-01-01").sum():
         raise ValueError("Incomplete walk-forward results")
-    duckdb.from_df(predictions).write_parquet(str(OUT / "forecasts.parquet"))
-    fit(df).save_model(str(OUT / "full.cbm"))
-    metadata = dict(source_sha256=sha256(SOURCE.read_bytes()).hexdigest(), inputs=INPUTS,
+    duckdb.from_df(predictions).write_parquet(str(out_dir / "forecasts.parquet"))
+    fit(df, inputs).save_model(str(out_dir / "full.cbm"))
+    metadata = dict(source_sha256=sha256(source.read_bytes()).hexdigest(), inputs=inputs,
                     target=TARGET, params=PARAMS, rows=len(df), folds=folds,
                     last_settlement=str(df.expiry.max().date()))
-    (OUT / "run.json").write_text(json.dumps(metadata, indent=2))
+    (out_dir / "run.json").write_text(json.dumps(metadata, indent=2))
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--v2", action="store_true")
+    if parser.parse_args().v2:
+        from features import ADDED, ENRICHED
+        run(ENRICHED, DATA / "evaluation_v2", INPUTS + ADDED)
+    else:
+        run()
