@@ -50,3 +50,21 @@ The fixed research universe is NIFTY, AXISBANK, BHARTIARTL, ICICIBANK, INFY, LT,
 - summary.json and sources.json record coverage, feature names, source URLs and digests.
 
 Use chronological validation. In build.walk_forward, training labels must settle strictly before validation starts. Rows sharing expiries are correlated. smoke.py exercises only an early fold and saves no model. Forecast accuracy, calibration and executable P&L still need separate evaluation.
+
+## Quarterly evaluation
+
+Run the following after building the full history. No broker credentials are needed.
+
+~~~powershell
+.venv\Scripts\python.exe -m unittest
+.venv\Scripts\python.exe evaluate.py
+.venv\Scripts\python.exe report.py
+~~~
+
+The first fit uses observations with settlements strictly before January 1, 2019. Each quarter the training window expands, keeping the same settings. The test quarter only supplies inputs at each daily close. Training excludes open labels even if their entries predate the cutoff. All symbols share the same calendar split. The final quarter is partial. No hyperparameter selection or calibration uses test rows.
+
+CatBoost predicts seven log-return quantiles (5, 10, 25, 50, 75, 90 and 95 percent). Sort them per row to resolve crossings before scoring. The historical baseline takes the same symbol's realized returns within three calendar days of the requested horizon, scaled by the square root of requested DTE divided by historical DTE. It falls back to that symbol's full settled history under 20 matches. The spot reference predicts zero return.
+
+[Evaluation results](evaluation.json) use one vote per symbol and entry date. MAPE is the average absolute median price error as a percentage of actual settlement, reconstructed from log returns. Within2 measures the share within 2% of settlement. Coverage and width use the 10th to 90th percentiles. Width is expressed as a percentage of entry spot. Pinball loss averages over the seven quantiles in log-return units. Lower MAPE and pinball loss are better. Negative differences favor CatBoost. Approximate 95% intervals use 5,000 paired circular bootstrap resamples of three consecutive monthly expiries, retaining every observation for each expiry. These intervals reflect sample variation under this resampling assumption.
+
+Local artifacts in data/evaluation include all out-of-sample forecasts, run.json with split sizes and model settings, and full.cbm fitted once after evaluation using every labeled row. This full refit has no independent accuracy score. Load it with CatBoostRegressor using run.json input order and apply the same quantile sorting. No live app integration is enabled.
