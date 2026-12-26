@@ -6,7 +6,7 @@ import { useTheme } from "@/lib/theme/ThemeProvider";
 
 type BestPickCardProps = { pick: BestPick; onShowPayoff: () => void };
 
-/** The recommended strategy: name and score, then POP, EV, max loss, max profit and lot size. */
+/** The recommended strategy: name and chance of profit, then expected P/L, max loss, max profit and lot size. */
 export function BestPickCard({ pick, onShowPayoff }: BestPickCardProps) {
   const { colors } = useTheme();
   return (
@@ -20,12 +20,12 @@ export function BestPickCard({ pick, onShowPayoff }: BestPickCardProps) {
             {pick.name}
           </Text>
         </View>
-        <View className="items-end" accessible accessibilityLabel={`Score ${pick.score}`}>
+        <View className="items-end" accessible accessibilityLabel={`Chance of profit ${pick.chance}`}>
           <Text size="3xl" mono tone="primary" weight="medium">
-            {pick.score}
+            {pick.chance}
           </Text>
           <Text size="xs" tone="muted">
-            score
+            chance of profit
           </Text>
         </View>
       </View>
@@ -40,6 +40,12 @@ export function BestPickCard({ pick, onShowPayoff }: BestPickCardProps) {
           </Text>
         ))}
       </View>
+
+      {pick.note ? (
+        <Text size="sm" tone="muted">
+          {pick.note}
+        </Text>
+      ) : null}
 
       <Pressable accessibilityRole="button" accessibilityLabel={`Show payoff for ${pick.name}`} onPress={onShowPayoff} hitSlop={8} className="min-h-[24px] flex-row items-center gap-1">
         <Text size="sm" weight="medium" tone="foreground">

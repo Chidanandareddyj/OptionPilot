@@ -1,5 +1,6 @@
 import {
   STRATEGY_DEFINITIONS,
+  withSingleLegs,
   normalizeStrategy,
   parseStoredDecision,
   payoffPoints,
@@ -37,7 +38,7 @@ export function analysisHeader(company: string, result: unknown): AnalysisHeader
 
 /** Every strategy the calculator returned for the analysis, scaled to one lot. */
 export function strategiesOf(result: unknown): NormalizedStrategy[] {
-  const data = asPayload(result);
+  const data = withSingleLegs(asPayload(result) as Record<string, unknown>);
   const { spot, lotSize } = analysisHeader("", result);
   return Object.keys(STRATEGY_DEFINITIONS).flatMap((key) => normalizeStrategy(key, data[key], spot, lotSize) ?? []);
 }
@@ -168,19 +169,19 @@ export function legCards(strategy: NormalizedStrategy): LegCard[] {
 
 export const netCashFlow = (cards: LegCard[]) => cards.reduce((sum, card) => sum + card.cashFlow, 0);
 
-/** The default x window of the chart: the strikes with room either side, inside the table. */
-export function chartWindow(points: PayoffPoint[], strikes: number[]): [number, number] {
+/** The default x window of the chart: the given prices with room either side (a share of their span), inside the table. */
+export function chartWindow(points: PayoffPoint[], strikes: number[], padding = 1.5): [number, number] {
   const first = points[0]?.price ?? 0;
   const last = points.at(-1)?.price ?? 1;
   if (strikes.length === 0) return [first, last];
   const low = Math.min(...strikes);
   const high = Math.max(...strikes);
   const step = points.length > 1 ? (last - first) / (points.length - 1) : 1;
-  const pad = Math.max((high - low) * 1.5, step * 3);
+  const pad = Math.max((high - low) * padding, step * (padding < 1 ? 1 : 3));
   return [Math.max(first, low - pad), Math.min(last, high + pad)];
 }
 
-/** "Bullish · Bull Call Spread" is a view and a strategy. Other tags, like "12 strategies", are only a name. */
+/** "Bullish · Bull Call Spread" is a view and a strategy. Other tags, like "15 strategies", are only a name. */
 export function parseTag(tag: string): { view: Category | null; name: string } {
   const [head, ...rest] = tag.split(" · ");
   const view = VIEW_ORDER.find((candidate) => candidate === head.trim().toLowerCase());

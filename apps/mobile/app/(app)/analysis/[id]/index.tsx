@@ -1,11 +1,14 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type ComponentRef } from "react";
+import { initialCompareState, metricsFor, type StrategyEstimates } from "@optionpilot/shared";
 import { ScrollView, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { ActionBar, useActionBarClearance } from "@/components/analysis/ActionBar";
 import { AnalysisHeader } from "@/components/analysis/AnalysisHeader";
 import { AnalysisSkeleton } from "@/components/analysis/AnalysisSkeleton";
 import { SnapshotBanner } from "@/components/analysis/SnapshotBanner";
+import { BuyComparison } from "@/components/analysis/BuyComparison";
 import { LegsList } from "@/components/analysis/LegsList";
+import { LikelyOutcomes } from "@/components/analysis/LikelyOutcomes";
 import { PayoffCard } from "@/components/analysis/PayoffCard";
 import { PayoffTable } from "@/components/analysis/PayoffTable";
 import { StatsStrip } from "@/components/analysis/StatsStrip";
@@ -66,6 +69,11 @@ export default function AnalysisScreen() {
   const strategies = useMemo(() => (analysis ? strategiesOf(analysis.result) : []), [analysis]);
   const strategy = strategies.find((item) => item.key === (chosenKey ?? (analysis ? initialStrategyKey(strategies, analysis.decision) : null)));
 
+  const decision = useMemo(() => initialCompareState(analysis?.decision).single, [analysis]);
+  const estimates = (analysis?.result as { estimates?: StrategyEstimates | null } | undefined)?.estimates;
+  const metricsOf = (key: string) => metricsFor(key, decision, estimates);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => setScrollY(event.nativeEvent.contentOffset.y);
@@ -94,12 +102,14 @@ export default function AnalysisScreen() {
     { value: "table", label: "Payoff table", count: strategy.payoffTable.length },
     { value: "legs", label: "Legs", count: strategy.legs.length },
   ];
+  const metrics = metricsOf(strategy.key);
   const stuck = switcherTop !== null && scrollY + navHeight >= switcherTop;
   const solid = scrollY > SOLID_AFTER;
 
   return (
     <View className="flex-1 bg-background">
       <ScrollView
+        ref={scroll}
         contentContainerClassName="px-4"
         contentContainerStyle={{ paddingTop: navHeight, paddingBottom: actionBarClearance }}
         showsVerticalScrollIndicator={false}
@@ -125,8 +135,20 @@ export default function AnalysisScreen() {
         <View className="mt-3">
           {panel === "payoff" ? (
             <View className="gap-3">
-              <PayoffCard strategy={strategy} spot={header.spot} />
+              <PayoffCard strategy={strategy} spot={header.spot} metrics={metrics} />
+              {metrics ? <LikelyOutcomes metrics={metrics} /> : null}
               <StatsStrip stats={strategyStats(strategy, header.spot)} />
+              <BuyComparison
+                company={header.symbol}
+                expiry={header.expiry}
+                metricsOf={metricsOf}
+                selectedKey={strategy.key}
+                onSelect={(key) => {
+                  setChosenKey(key);
+                  // The chart is above this card.
+                  scroll.current?.scrollTo({ y: 0, animated: true });
+                }}
+              />
             </View>
           ) : panel === "table" ? (
             <PayoffTable rows={payoffTableRows(strategy, header.spot)} />

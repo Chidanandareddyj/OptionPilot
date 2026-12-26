@@ -60,14 +60,33 @@ export type {
 } from "./contracts";
 
 export {
+  CHARGES,
   analyzeLegs,
+  estimateStrategies,
+  marketMove,
   expiryMsLeft,
+  netPayoff,
   payoff,
-  rankDecision,
   realizedVol,
-  scoreStrategies,
+  recommendStrategies,
 } from "./decision";
-export type { Chain as DecisionChain, Leg as DecisionLeg } from "./decision";
+export type { Chain as DecisionChain, Leg as DecisionLeg, StrategyEstimates, StrategyMetrics } from "./decision";
+
+export { withSingleLegs } from "./single-legs";
+export {
+  BUY_COMPARISON_NOTE,
+  NEGATIVE_EXPECTED_NOTE,
+  NO_EXPLANATION_NOTE,
+  buyComparison,
+  buyComparisonLead,
+  chance,
+  chargesNote,
+  likelyOutcomes,
+  metricsFor,
+  noPickReason,
+  viewWarning,
+} from "./outcomes";
+export type { BuyComparison } from "./outcomes";
 
 export { STALE_AFTER_MS, applyView, buildChain, evaluate } from "./derivativesBoard";
 export type {

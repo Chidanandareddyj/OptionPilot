@@ -5,6 +5,7 @@ import {
   Group,
   Line,
   Path,
+  Rect,
   RoundedRect,
   Skia,
   Text as SkiaText,
@@ -121,6 +122,16 @@ export function ChartCanvas({ layout, scrub }: ChartCanvasProps) {
           </Group>
         ))}
 
+        {layout.likely ? (
+          <Rect
+            x={layout.likely.from}
+            y={plot.top}
+            width={layout.likely.to - layout.likely.from}
+            height={plot.bottom - plot.top}
+            color={withAlpha(colors.primary, 0.1)}
+          />
+        ) : null}
+
         <Group clip={{ x: plot.left, y: plot.top, width: plot.right - plot.left, height: Math.max(0, zeroY - plot.top) }}>
           <Path path={areaPath} color={fills.profitFill} />
         </Group>
@@ -184,6 +195,13 @@ export function ChartCanvas({ layout, scrub }: ChartCanvasProps) {
             {strike.lines[1] && !layout.compact ? (
               <Label font={fonts.mono} text={strike.lines[1]} x={strike.x} y={axisY + 62} align="middle" color={colors.mutedForeground} />
             ) : null}
+          </Group>
+        ))}
+
+        {layout.likely?.dots.map((dot) => (
+          <Group key={`l${dot.x}`}>
+            <Circle cx={dot.x} cy={dot.y} r={5} color={colors.card} />
+            <Circle cx={dot.x} cy={dot.y} r={3.5} color={colors.primary} />
           </Group>
         ))}
 

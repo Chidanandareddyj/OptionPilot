@@ -6,6 +6,7 @@ import { FormAlert } from "@/components/forms/FormAlert";
 import { SparkleIcon, XIcon } from "@/components/icons";
 import { MaxLossField } from "@/components/recommend/MaxLossField";
 import { ViewPicker } from "@/components/recommend/ViewPicker";
+import { ViewWarning } from "@/components/recommend/ViewWarning";
 import { Button, SegmentedControl, Text } from "@/components/ui";
 import { DEFAULT_MAX_LOSS, decideErrorMessage, decideInput } from "@/lib/analysis/recommend";
 import { useAnalysis, useDecide } from "@/lib/api/hooks";
@@ -83,6 +84,7 @@ export default function RecommendSheet() {
           />
         ) : null}
         <ViewPicker value={view} onChange={setChosenView} disabled={scoring} />
+        <ViewWarning view={view} />
         <MaxLossField
           value={amount}
           onChangeText={(text) => {

@@ -3,7 +3,7 @@ import { View, type LayoutChangeEvent } from "react-native";
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures } from "react-native-gesture-handler";
 import { Inset } from "@/components/ui";
 import { strategyChart } from "@/lib/chart/input";
-import { CHART_BLEED, layoutChart, layoutScrub, zoomWindow } from "@/lib/chart/layout";
+import { CHART_BLEED, layoutChart, layoutScrub, zoomWindow, type ChartInput } from "@/lib/chart/layout";
 import type { NormalizedStrategy } from "@optionpilot/shared";
 import { ChartCanvas } from "./ChartCanvas";
 
@@ -13,6 +13,8 @@ export const COMPACT_CHART_HEIGHT = 217;
 type PayoffChartProps = {
   strategy: NormalizedStrategy;
   spot: number;
+  /** The likely expiry prices to shade, when the analysis has estimates. */
+  likely?: ChartInput["likely"];
   /** The small version for side-by-side panes: no labels except the axes. */
   compact?: boolean;
   /** Tells the card whether a finger is reading the chart, so it can change its hint. */
@@ -26,7 +28,7 @@ type Pinch = { scale: number; focal: number };
  * price, pinch to zoom the price range. Both run on the JS thread (`runOnJS`) because the readout
  * only changes once per whole price, so there is nothing to gain from a worklet.
  */
-export function PayoffChart({ strategy, spot, compact = false, onScrubChange }: PayoffChartProps) {
+export function PayoffChart({ strategy, spot, likely, compact = false, onScrubChange }: PayoffChartProps) {
   /** The measured width, which is the canvas width: the plot box sits inside it, CHART_BLEED in. */
   const [measured, setMeasured] = useState(0);
   const width = Math.max(0, measured - 2 * CHART_BLEED);
@@ -35,7 +37,7 @@ export function PayoffChart({ strategy, spot, compact = false, onScrubChange }: 
   const [baseWindow, setBaseWindow] = useState<readonly [number, number] | null>(null);
   const [pinch, setPinch] = useState<Pinch | null>(null);
 
-  const chart = useMemo(() => strategyChart(strategy, spot), [strategy, spot]);
+  const chart = useMemo(() => strategyChart(strategy, spot, likely), [strategy, spot, likely]);
   const committed = baseWindow ?? chart.defaultWindow;
   const window = pinch ? zoomWindow(committed, chart.bounds, pinch.scale, pinch.focal) : committed;
 

@@ -10,7 +10,7 @@ import {
 } from "./compare.ts";
 import { mergeCompareDecision } from "./analysis.ts";
 import type { Decision } from "./contracts.ts";
-import { rankDecision, scoreStrategies, type Chain } from "./decision.ts";
+import { recommendStrategies, type Chain } from "./decision.ts";
 import {
   calculateBearCallSpread,
   calculateBearPutSpread,
@@ -18,6 +18,7 @@ import {
   calculateBullPutSpread,
   calculateCallButterfly,
   calculateCallCondor,
+  calculateIronCondor,
   calculateLongStraddle,
   calculateLongStrangle,
   calculatePutButterfly,
@@ -25,6 +26,7 @@ import {
   calculateShortStraddle,
   calculateShortStrangle,
 } from "./strategies/index.ts";
+import { withSingleLegs } from "./single-legs.ts";
 import { STRATEGY_DEFINITIONS, normalizeStrategy } from "./types.ts";
 
 const SPOT = 1190;
@@ -70,6 +72,7 @@ function analysis() {
     put_butterfly: calculatePutButterfly(c, 10),
     call_condor: calculateCallCondor(c, 10),
     put_condor: calculatePutCondor(c, 10),
+    iron_condor: calculateIronCondor(c, 0.025),
     bear_call_spread: calculateBearCallSpread(c, 10),
     bear_put_spread: calculateBearPutSpread(c, 10),
     long_strangle: calculateLongStrangle(c, 10),
@@ -78,15 +81,15 @@ function analysis() {
   };
 }
 
-const result = analysis();
-const strategies = Object.keys(STRATEGY_DEFINITIONS).flatMap((key) => normalizeStrategy(key, result[key as keyof typeof result], SPOT, LOT) ?? []);
+const result = withSingleLegs(analysis());
+const strategies = Object.keys(STRATEGY_DEFINITIONS).flatMap((key) => normalizeStrategy(key, result[key], SPOT, LOT) ?? []);
 
-// What POST /api/decide computes before it asks the language model (none here, so the quant ranking stands).
+// What POST /api/decide computes before it asks the language model to explain it.
 const decide = (view: "bullish" | "bearish" | "neutral" | "volatile", maxLoss = 20000): Decision =>
-  rankDecision(scoreStrategies({ result, chain: chain() as Chain, lotSize: LOT, closes: [], view, maxLoss, now: NOW }), null);
+  recommendStrategies({ result, chain: chain() as Chain, lotSize: LOT, closes: [], view, maxLoss, now: NOW });
 
-test("fixture: all twelve strategies normalise", () => {
-  assert.equal(strategies.length, 12);
+test("fixture: all fifteen strategies normalise", () => {
+  assert.equal(strategies.length, 15);
 });
 
 test("with no recommendation the list is in catalogue order", () => {

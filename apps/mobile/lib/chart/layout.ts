@@ -41,6 +41,8 @@ export type ChartInput = {
   maxLoss: Limit;
   width: number;
   height: number;
+  /** The low, middle and high expiry prices, shaded and marked on the curve. */
+  likely?: { low: number; middle: number; high: number };
   /** Axis, spot line and strike guides only: no labels for the spot, strikes, breakevens or limits. */
   compact?: boolean;
 };
@@ -69,6 +71,8 @@ export type ChartLayout = {
   ruler: { x: number; major: boolean; price: number }[];
   strikes: StrikeGuide[];
   spot: { x: number; label: string; pill: Rect } | null;
+  /** The likely range inside the window, with a dot for each of its three prices. */
+  likely: { from: number; to: number; dots: { x: number; y: number }[] } | null;
   breakevens: BreakevenGuide[];
   profit: LimitLabel | null;
   loss: LimitLabel | null;
@@ -153,6 +157,18 @@ export function layoutChart(input: ChartInput): ChartLayout {
         })()
       : null;
 
+  const range80 = input.likely;
+  const likely =
+    range80 && range80.high > xmin && range80.low < xmax
+      ? {
+          from: xOf(Math.max(range80.low, xmin)),
+          to: xOf(Math.min(range80.high, xmax)),
+          dots: [range80.low, range80.middle, range80.high]
+            .filter((v) => v >= xmin && v <= xmax)
+            .map((v) => ({ x: xOf(v), y: yOf(pnlAt(input.points, v)) })),
+        }
+      : null;
+
   const rawPoints = input.points;
   const peak = extremeRegion(rawPoints, "max");
   const trough = extremeRegion(rawPoints, "min");
@@ -177,10 +193,10 @@ export function layoutChart(input: ChartInput): ChartLayout {
     height: 32,
   });
 
-  const breakevens = (compact ? [] : input.breakevens)
+  const guides = (prefix: string) => (compact ? [] : input.breakevens)
     .filter((b) => b > xmin && b < xmax)
     .map((b, i, all): BreakevenGuide => {
-      const text = `Breakeven ${money(b)}`;
+      const text = `${prefix}${money(b)}`;
       const textWidth = text.length * MONO_CHAR;
       const x = xOf(b);
       const preferred: "left" | "right" =
@@ -200,6 +216,9 @@ export function layoutChart(input: ChartInput): ChartLayout {
         rect: { x: x0, y: zeroY - 26, width: textWidth, height: 20 },
       };
     });
+  const named = guides("Breakeven ");
+  // Two full labels can meet in the middle of a narrow chart. The prices alone fit.
+  const breakevens = named.some((a, i) => named.slice(i + 1).some((b) => overlaps(a.rect, b.rect))) ? guides("") : named;
 
   const avoid: Rect[] = [
     ...(profit ? [limitRect(profit)] : []),
@@ -224,6 +243,7 @@ export function layoutChart(input: ChartInput): ChartLayout {
     ruler,
     strikes,
     spot: spotLayout,
+    likely,
     breakevens,
     profit,
     loss,

@@ -11,7 +11,8 @@ import { PayoffChart } from "@/app/components/payoff-chart";
 import { ViewBadge } from "@/app/components/view-badge";
 import { signedInr } from "@optionpilot/shared";
 import { cn } from "@/lib/utils";
-import { payoffPoints, strikeMarkers } from "@optionpilot/shared";
+import { payoffPoints, strikeMarkers, type StrategyMetrics } from "@optionpilot/shared";
+import { LikelyOutcomes } from "./pnl-estimates";
 import { inr, keyMetrics, type NormalizedStrategy } from "@optionpilot/shared";
 
 const STAT_TIPS: Record<string, string> = {
@@ -42,7 +43,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: str
 
 const pnlTone = (v: number) => (v > 0 ? "text-profit" : v < 0 ? "text-loss" : "text-foreground");
 
-export default function StrategyDetail({ strategy }: { strategy: NormalizedStrategy }) {
+export default function StrategyDetail({ strategy, metrics: estimate }: { strategy: NormalizedStrategy; metrics?: StrategyMetrics | null }) {
   const [tab, setTab] = useState("payoff");
   const { name, category, description, spotPrice, lotSize, legs, maxProfit, maxLoss, breakevens, payoffTable, costOrCredit } = strategy;
 
@@ -79,6 +80,8 @@ export default function StrategyDetail({ strategy }: { strategy: NormalizedStrat
         ))}
       </dl>
 
+      {estimate && <LikelyOutcomes metrics={estimate} />}
+
       <Tabs value={tab} onValueChange={setTab} className="gap-4">
         <div className="flex flex-wrap items-center gap-4">
           <TabsList className="h-10 p-1">
@@ -93,7 +96,7 @@ export default function StrategyDetail({ strategy }: { strategy: NormalizedStrat
             </TabsTrigger>
           </TabsList>
           <span className="text-sm text-muted-foreground @3xl:ml-auto">
-            Expiry P&amp;L for 1 lot{lotSize > 1 && <> ({lotSize.toLocaleString("en-IN")} shares)</>}. Hover the chart to read any price.
+            Expiry P&amp;L for 1 lot{lotSize > 1 && <> ({lotSize.toLocaleString("en-IN")} shares)</>}. {estimate ? "Shading shows the likely price range." : "Hover the chart to read any price."}
           </span>
         </div>
 
@@ -106,6 +109,11 @@ export default function StrategyDetail({ strategy }: { strategy: NormalizedStrat
               strikes={strikeMarkers(legs)}
               maxProfit={maxProfit}
               maxLoss={maxLoss}
+              likely={
+                estimate
+                  ? { low: estimate.outcomes.low.price, middle: estimate.outcomes.middle.price, high: estimate.outcomes.high.price }
+                  : undefined
+              }
             />
           ) : (
             <Empty className="h-72">

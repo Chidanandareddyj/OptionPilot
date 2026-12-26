@@ -9,9 +9,6 @@ import { inr, type NormalizedStrategy } from "@optionpilot/shared";
 
 type DecisionRow = {
   rank?: number;
-  score?: number;
-  stars?: number;
-  explanation?: string;
 };
 
 export function MobileStrategyCard({
@@ -57,7 +54,7 @@ export function MobileStrategyCard({
           : "border-border bg-card hover:border-foreground/20 hover:bg-accent/15"
       )}
     >
-      {/* Top Header: Title, Category Badge & AI Recommendation Rank */}
+      {/* Top Header: Title, Category Badge & Recommendation Rank */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -71,11 +68,11 @@ export function MobileStrategyCard({
           </span>
         </div>
 
-        {/* AI Score / Recommended Pill */}
+        {/* Recommendation Pill */}
         {recommended ? (
           <Badge className="shrink-0 gap-1 bg-primary text-primary-foreground text-xs font-semibold px-2 py-0.5">
             <SparkleIcon className="size-3" weight="fill" />
-            #1 Pick
+            Best fit
           </Badge>
         ) : decision?.rank ? (
           <Badge variant="outline" className="num shrink-0 text-xs text-muted-foreground">

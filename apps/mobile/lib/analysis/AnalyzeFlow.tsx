@@ -64,7 +64,7 @@ export function AnalyzeFlowProvider({ children }: { children: ReactNode }) {
             id,
             company: symbol,
             spot: analysisSpot(result),
-            tag: "12 strategies",
+            tag: "15 strategies",
             createdAt: now,
             updatedAt: now,
             result,

@@ -4,6 +4,7 @@ import AnalysisScreen from "@/app/(app)/analysis/[id]";
 import CalculatingScreen from "@/app/(app)/analysis/new";
 import { DETAIL, failure, fakeApi, renderApp } from "./app-harness";
 import { analysisResult } from "./fixtures/analysis";
+import { decide, estimates } from "./fixtures/decision";
 
 const mockRouter = { push: jest.fn(), replace: jest.fn(), back: jest.fn(), dismissTo: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockParams: Record<string, string> = {};
@@ -39,8 +40,8 @@ describe("Analysis screen (18 to 24)", () => {
     expect(screen.getByText("₹1,190.00")).toBeOnTheScreen();
     expect(screen.getByText("Expiry 27 Oct 2026")).toBeOnTheScreen();
     expect(screen.getByText("Lot 500")).toBeOnTheScreen();
-    expect(screen.getByLabelText(/^Strategy: Bull Call Spread/)).toBeOnTheScreen();
-    expect(screen.getByRole("image", { name: /Payoff chart for Bull Call Spread/ })).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Strategy: Buy Call/)).toBeOnTheScreen();
+    expect(screen.getByRole("image", { name: /Payoff chart for Buy Call/ })).toBeOnTheScreen();
     expect(screen.getByText("Max profit")).toBeOnTheScreen();
     expect(screen.getByText("Breakeven")).toBeOnTheScreen();
   });
@@ -48,12 +49,38 @@ describe("Analysis screen (18 to 24)", () => {
   it("switches the strategy from the picker", async () => {
     useApi({ "GET /api/analyses/an-1": DETAIL });
     await renderApp(<AnalysisScreen />);
-    await fireEvent.press(await screen.findByLabelText(/^Strategy: Bull Call Spread/));
+    await fireEvent.press(await screen.findByLabelText(/^Strategy: Buy Call/));
 
     expect(screen.getByText("Choose a strategy")).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: /^Bear Put Spread/ }));
     expect(screen.getByLabelText(/^Strategy: Bear Put Spread/)).toBeOnTheScreen();
     expect(screen.getByRole("image", { name: /Payoff chart for Bear Put Spread/ })).toBeOnTheScreen();
+  });
+
+  it("compares buying a call, a put or both, and charts the one chosen", async () => {
+    useApi({ "GET /api/analyses/an-1": { ...DETAIL, result: { ...analysisResult(), estimates: estimates() } } });
+    await renderApp(<AnalysisScreen />);
+    expect(await screen.findByRole("header", { name: "Call, put or both?" })).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Chance of profit\. Buy a call: \d+%\. Buy a put: \d+%\. Buy both: \d+%$/)).toBeOnTheScreen();
+    expect(screen.getAllByLabelText(/^If it ends at ₹/)).toHaveLength(3);
+
+    await fireEvent.press(screen.getByRole("button", { name: "Show chart for buy both" }));
+    expect(screen.getByRole("image", { name: /Payoff chart for Long Straddle/ })).toBeOnTheScreen();
+  });
+
+  it("shows the likely outcomes of the strategy on screen, from the recommendation when there is one", async () => {
+    useApi({ "GET /api/analyses/an-1": { ...DETAIL, decision: decide("volatile") } });
+    await renderApp(<AnalysisScreen />);
+    expect(await screen.findByText("Average expected")).toBeOnTheScreen();
+    expect(screen.getByText("1 in 10 chance of ending lower")).toBeOnTheScreen();
+    expect(screen.getByText("Shading is the likely price range. Drag to read any price.")).toBeOnTheScreen();
+  });
+
+  it("asks to analyze again when a saved analysis has no estimates", async () => {
+    useApi({ "GET /api/analyses/an-1": DETAIL });
+    await renderApp(<AnalysisScreen />);
+    expect(await screen.findByText("Analyze RELIANCE again to compare what each could make or lose.")).toBeOnTheScreen();
+    expect(screen.queryByText("Average expected")).not.toBeOnTheScreen();
   });
 
   it("lists the payoff table rows, marking the one at the spot", async () => {
@@ -123,7 +150,7 @@ describe("Analysis screen (18 to 24)", () => {
     useApi({ "GET /api/analyses/an-1": DETAIL });
     await renderApp(<AnalysisScreen />);
     await fireEvent.press(await screen.findByRole("button", { name: "Compare" }));
-    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/analysis/[id]/compare", params: { id: "an-1", strategy: "bull_call_spread" } });
+    expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/analysis/[id]/compare", params: { id: "an-1", strategy: "long_call" } });
     await fireEvent.press(screen.getByRole("button", { name: "Recommend" }));
     expect(mockRouter.push).toHaveBeenLastCalledWith({ pathname: "/analysis/[id]/recommend", params: { id: "an-1" } });
   });

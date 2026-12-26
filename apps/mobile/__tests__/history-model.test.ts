@@ -10,7 +10,7 @@ import {
   withoutAnalysis,
 } from "@/lib/history/model";
 
-const item = (id: string, createdAt: string): AnalysisSummary => ({ id, company: id.toUpperCase(), spot: 100, tag: "12 strategies", createdAt });
+const item = (id: string, createdAt: string): AnalysisSummary => ({ id, company: id.toUpperCase(), spot: 100, tag: "15 strategies", createdAt });
 const A = item("a", "2026-10-25T10:00:00.000Z");
 const B = item("b", "2026-10-24T10:00:00.000Z");
 const C = item("c", "2026-10-23T10:00:00.000Z");
@@ -28,7 +28,7 @@ describe("history tag", () => {
   });
   it("shows a comparison and a plain run as they are", () => {
     expect(historyTag("Compare view")).toEqual({ label: "Compare view", icon: "compare" });
-    expect(historyTag("12 strategies")).toEqual({ label: "12 strategies", icon: "strategies" });
+    expect(historyTag("15 strategies")).toEqual({ label: "15 strategies", icon: "strategies" });
   });
 });
 

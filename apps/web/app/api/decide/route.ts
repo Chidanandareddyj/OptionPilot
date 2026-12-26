@@ -3,9 +3,8 @@ import { getLotSize } from "@/upstoxservices/getLotSize";
 import { getOptions } from "@/upstoxservices/getOptions";
 
 import { BadRequestError, mergeCompareDecision, parseDecideInput, UnauthorizedError } from "@optionpilot/shared";
-import { expiryMsLeft, rankDecision, scoreStrategies } from "@optionpilot/shared";
+import { expiryMsLeft, recommendStrategies } from "@optionpilot/shared";
 import { explainDecision } from "@/lib/explain";
-import { askMercury } from "@/lib/mercury";
 import { getRequestUserId } from "@/lib/auth/request-user";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
@@ -37,20 +36,8 @@ export async function POST(request: Request) {
       getDailyCloses(underlying_key).catch(() => []),
     ]);
 
-    const scored = scoreStrategies({ result, chain, lotSize, closes, view, maxLoss });
-    const llm = await askMercury(
-      {
-        ...scored.context,
-        strategies: Object.fromEntries(
-          scored.strategies.map(({ key, viable, reasons, metrics }) => [
-            key,
-            { quant_viable: viable, reasons, ...metrics, legs: undefined },
-          ]),
-        ),
-      },
-      scored.strategies.map(({ key }) => key),
-    );
-    const ranked = rankDecision(scored, llm);
+    // The language model only explains the result. It has no say in the order or the pick.
+    const ranked = recommendStrategies({ result, chain, lotSize, closes, view, maxLoss });
     const decision = { ...ranked, summary: await explainDecision(ranked) };
 
     const stored = pane ? mergeCompareDecision(analysis.decision, pane, decision) : decision;

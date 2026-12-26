@@ -6,7 +6,7 @@ import { strategyCountsByView, VIEW_LABEL, VIEW_ORDER } from "@/lib/analysis/mod
 import { VIEW_STRATEGY } from "@/lib/derivatives/model";
 import { useTheme } from "@/lib/theme/ThemeProvider";
 
-/** How many of the 12 strategies suit each market view. Four tiles do not fit across a phone, so the row scrolls sideways like the design's. A tile opens the live Derivatives board on that view's strategy. */
+/** How many of the 15 strategies suit each market view. Four tiles do not fit across a phone, so the row scrolls sideways like the design's. A tile opens the live Derivatives board on that view's strategy. */
 export function ViewTiles() {
   const { colors } = useTheme();
   const router = useRouter();
