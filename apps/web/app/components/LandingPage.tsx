@@ -432,7 +432,10 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
       <footer className="flex flex-wrap items-center gap-x-8 gap-y-4 border-t px-4 py-8 text-sm text-muted-foreground sm:px-8 lg:px-16">
         <Brand />
         <span>Educational tool. Not investment advice.</span>
-        <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground sm:ml-auto">
+        <Link href="/privacy" className="hover:text-foreground sm:ml-auto">
+          Privacy
+        </Link>
+        <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground">
           GitHub
         </a>
       </footer>

@@ -16,9 +16,25 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const SITE_URL = "https://www.optionpilot.tech";
+const SITE_DESCRIPTION = "Options strategies built to withstand any volatility.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "OptionPilot",
-  description: "Options strategies built to withstand any volatility.",
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "OptionPilot",
+    title: "OptionPilot",
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "OptionPilot",
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
