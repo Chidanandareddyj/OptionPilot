@@ -2,7 +2,7 @@
 
 import { ChartLineUpIcon, WarningIcon } from "@phosphor-icons/react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,6 +17,12 @@ import DerivativesBoard from "./derivatives-board";
 import { HistorySheet, type Snapshot } from "./history-sheet";
 import StrategyExplorer from "./strategy-explorer";
 import { QUICK, SymbolSearch, symbolName } from "./symbol-search";
+
+function expiryDate(result: unknown) {
+  if (!result || typeof result !== "object") return undefined;
+  const expiry = (result as { expiry_date?: unknown }).expiry_date;
+  return typeof expiry === "string" ? expiry : undefined;
+}
 
 function PendingState({ symbol }: { symbol: string }) {
   return (
@@ -51,6 +57,34 @@ export default function AnalyzePanel({ history, user }: { history: Snapshot[]; u
   const [pending, setPending] = useState(false);
   const [showBoard, setShowBoard] = useState(params.get("view") === "derivatives");
   const [historyOpen, setHistoryOpen] = useState(params.get("history") === "open");
+  const activeId = active?.id;
+  const refreshed = activeId ? history.find((item) => item.id === activeId) : undefined;
+  const activeSnapshot =
+    active && refreshed && expiryDate(active.result) !== expiryDate(refreshed.result) ? refreshed : active;
+  const activeExpiry = expiryDate(activeSnapshot?.result);
+
+  useEffect(() => {
+    if (!activeId || history.some((item) => item.id === activeId)) return;
+    const id: string = activeId;
+
+    // An older active analysis can fall outside the recent history page after a refresh.
+    const controller = new AbortController();
+    async function refreshExpiredAnalysis() {
+      try {
+        const response = await fetch(`/api/analyses/${encodeURIComponent(id)}`, { signal: controller.signal });
+        if (!response.ok) return;
+        const detail = (await response.json()) as Pick<Snapshot, "result" | "decision">;
+        setActive((current) => {
+          if (!current || current.id !== id || expiryDate(current.result) === expiryDate(detail.result)) return current;
+          return { ...current, result: detail.result, decision: detail.decision };
+        });
+      } catch {
+        // Keep the current snapshot; a later router refresh can retry the rollover sync.
+      }
+    }
+    void refreshExpiredAnalysis();
+    return () => controller.abort();
+  }, [activeId, history]);
 
   async function analyze(target: string) {
     target = target.trim();
@@ -121,8 +155,8 @@ export default function AnalyzePanel({ history, user }: { history: Snapshot[]; u
   );
 
   const activeSpot =
-    (active?.result as { underlying_spot_price?: number; spot_price?: number } | undefined)?.underlying_spot_price ??
-    (active?.result as { underlying_spot_price?: number; spot_price?: number } | undefined)?.spot_price;
+    (activeSnapshot?.result as { underlying_spot_price?: number; spot_price?: number } | undefined)?.underlying_spot_price ??
+    (activeSnapshot?.result as { underlying_spot_price?: number; spot_price?: number } | undefined)?.spot_price;
 
   return (
     <AppShell
@@ -155,13 +189,13 @@ export default function AnalyzePanel({ history, user }: { history: Snapshot[]; u
           <DerivativesBoard onAnalyze={analyze} />
         ) : pending ? (
           <PendingState symbol={company} />
-        ) : active ? (
+        ) : activeSnapshot ? (
           <StrategyExplorer
-            key={active.id ?? "latest"}
-            data={active.result}
-            company={active.company}
-            analysisId={active.id}
-            decision={active.decision}
+            key={`${activeSnapshot.id ?? "latest"}:${activeExpiry ?? "unknown"}`}
+            data={activeSnapshot.result}
+            company={activeSnapshot.company}
+            analysisId={activeSnapshot.id}
+            decision={activeSnapshot.decision}
           />
         ) : (
           <Empty className="min-h-[420px] rounded-xl bg-card ring-1 ring-border">

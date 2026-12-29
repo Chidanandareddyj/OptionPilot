@@ -63,7 +63,7 @@ export function useDeleteAnalysis() {
   });
 }
 
-/** One saved analysis. Its result never changes, so it is fetched once per session. */
+/** One saved analysis. Automatic expiry rollover explicitly refreshes its cached detail. */
 export function useAnalysis(id: string) {
   const api = useApi();
   return useQuery({ queryKey: analysisKey(id), queryFn: () => api.analysis(id), staleTime: Infinity });
@@ -81,10 +81,23 @@ export function useDecide(analysisId: string) {
     mutationFn: (request: Omit<DecideRequest, "analysisId">) => api.decide({ ...request, analysisId }),
     // Fail at once when offline, so the sheet can say so, rather than wait for the network.
     networkMode: "always",
-    onSuccess: (decision, request) => {
-      queryClient.setQueryData<AnalysisDetail>(analysisKey(analysisId), (saved) =>
-        saved && { ...saved, decision: request.pane ? mergeCompareDecision(saved.decision, request.pane, decision) : decision },
-      );
+    onSuccess: async (decision, request) => {
+      const key = analysisKey(analysisId);
+      const saved = queryClient.getQueryData<AnalysisDetail>(key);
+      const savedExpiry =
+        saved?.result && typeof saved.result === "object"
+          ? (saved.result as { expiry_date?: unknown }).expiry_date
+          : undefined;
+
+      if (saved && savedExpiry !== decision.expiry_date) {
+        // A rollover replaces the result and every decision; never merge panes across expiries.
+        const refreshed = await api.analysis(analysisId);
+        queryClient.setQueryData(key, refreshed);
+      } else {
+        queryClient.setQueryData<AnalysisDetail>(key, (current) =>
+          current && { ...current, decision: request.pane ? mergeCompareDecision(current.decision, request.pane, decision) : decision },
+        );
+      }
       void queryClient.invalidateQueries({ queryKey: ANALYSES_KEY });
     },
   });
