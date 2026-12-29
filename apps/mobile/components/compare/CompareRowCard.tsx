@@ -47,7 +47,7 @@ export function CompareRowCard({ row, selected, onPress }: CompareRowCardProps) 
         </View>
       </View>
 
-      <View className="flex-row justify-between">
+      <View className="flex-row justify-between gap-2 border-t border-border pt-3">
         {row.stats.map((stat, index) => (
           <View key={stat.label} className={cn("gap-0", index === 1 && "items-center", index === 2 && "items-end")}>
             <Text size="xs" tone="muted">

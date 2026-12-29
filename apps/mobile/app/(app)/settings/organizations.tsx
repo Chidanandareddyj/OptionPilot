@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { BuildingsIcon, PlusIcon } from "@/components/icons";
 import { FormAlert } from "@/components/forms/FormAlert";
 import { SettingsPage } from "@/components/settings/SettingsPage";
-import { Button, Skeleton, Text } from "@/components/ui";
+import { Card, Button, Skeleton, Text } from "@/components/ui";
 import { useOrganizations } from "@/lib/account/hooks";
 import { initials } from "@/lib/account/model";
 import { useScreenInsets } from "@/lib/safe-area";
@@ -53,7 +53,7 @@ export default function OrganizationsScreen() {
           </Text>
         </View>
       ) : (
-        <View className="overflow-hidden rounded-2xl border border-border bg-card">
+        <Card className="overflow-hidden">
           {list.map((organization, index) => (
             <View
               key={organization.id}
@@ -74,7 +74,7 @@ export default function OrganizationsScreen() {
               </View>
             </View>
           ))}
-        </View>
+        </Card>
       )}
     </SettingsPage>
   );

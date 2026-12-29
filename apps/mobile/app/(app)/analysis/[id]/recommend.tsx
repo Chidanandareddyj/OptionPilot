@@ -96,14 +96,16 @@ export default function RecommendSheet() {
           disabled={scoring}
         />
         {decide.isError ? <FormAlert title="Recommendation failed" message={decideErrorMessage(decide.error)} /> : null}
-        <Button
-          label={scoring ? "Scoring…" : "Recommend"}
-          variant="primary"
-          icon={scoring ? undefined : SparkleIcon}
-          loading={scoring}
-          disabled={!input}
-          onPress={submit}
-        />
+        <View className="border-t border-border pt-4">
+          <Button
+            label={scoring ? "Scoring…" : "Recommend"}
+            variant="primary"
+            icon={scoring ? undefined : SparkleIcon}
+            loading={scoring}
+            disabled={!input}
+            onPress={submit}
+          />
+        </View>
       </ScrollView>
     </View>
   );

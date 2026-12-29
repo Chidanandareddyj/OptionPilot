@@ -27,21 +27,21 @@ export function MobileStrategySheet({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="max-h-[92vh] overflow-y-auto rounded-t-2xl p-0 focus:outline-none"
+        className="max-h-[92dvh] gap-0 rounded-t-2xl border-border p-0 focus:outline-none"
       >
         {/* Grab Handle */}
-        <div className="sticky top-0 z-20 flex w-full justify-center bg-popover pt-3 pb-2">
+        <div className="flex h-12 shrink-0 items-center justify-center">
           <div className="h-1.5 w-12 rounded-full bg-muted-foreground/20" />
         </div>
 
-        <SheetHeader className="px-4 pb-2 text-left">
+        <SheetHeader className="sr-only">
           <SheetTitle className="sr-only">{strategy.name} Details</SheetTitle>
           <SheetDescription className="sr-only">
             Payoff chart, key risk metrics, and legs breakdown.
           </SheetDescription>
         </SheetHeader>
 
-        <div className="px-3 pb-8">
+        <div className="min-h-0 overflow-y-auto p-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <StrategyDetail strategy={strategy} metrics={metrics} />
         </div>
       </SheetContent>

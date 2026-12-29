@@ -9,7 +9,7 @@ export function PillNav({ children, className, brandHref = "/" }: { children?: R
     <nav
       aria-label="Primary"
       className={cn(
-        "glass fixed top-4 left-1/2 z-30 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-1 rounded-full p-1 ring-1 ring-foreground/10",
+        "glass shadow-floating fixed top-4 left-1/2 z-30 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-1 rounded-full p-1 ring-1 ring-border",
         className,
       )}
     >
@@ -33,7 +33,7 @@ export function PillLink({
       data-active={active || undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-active:bg-accent data-active:text-foreground",
+        "flex items-center gap-2 rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-active:current-view",
         className,
       )}
       {...props}

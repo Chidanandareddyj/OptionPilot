@@ -21,22 +21,22 @@ import { QUICK, SymbolSearch, symbolName } from "./symbol-search";
 function PendingState({ symbol }: { symbol: string }) {
   return (
     <div role="status" aria-label={`Pricing strategies for ${symbol}`} className="flex flex-col gap-4">
-      <div className="flex items-end gap-8 px-2">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-2">
           <Skeleton className="h-3 w-32" />
-          <Skeleton className="h-10 w-48" />
+          <Skeleton className="h-10 w-40 md:w-48" />
         </div>
-        <Skeleton className="h-10 w-40" />
+        <Skeleton className="h-8 w-32 md:h-9 md:w-40" />
       </div>
       <Skeleton className="h-16 rounded-xl" />
-      <Card className="gap-4 p-6">
-        <Skeleton className="h-8 w-64" />
-        <div className="grid grid-cols-3 gap-4 xl:grid-cols-6">
+      <Card className="gap-4 p-4 lg:p-6">
+        <Skeleton className="h-8 w-full max-w-64" />
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className="h-12" />
           ))}
         </div>
-        <Skeleton className="h-[360px] rounded-xl" />
+        <Skeleton className="h-72 rounded-xl md:h-90" />
       </Card>
     </div>
   );
@@ -164,7 +164,7 @@ export default function AnalyzePanel({ history, user }: { history: Snapshot[]; u
             decision={active.decision}
           />
         ) : (
-          <Empty className="min-h-[420px] rounded-xl bg-card ring-1 ring-foreground/10">
+          <Empty className="min-h-[420px] rounded-xl bg-card ring-1 ring-border">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <ChartLineUpIcon />

@@ -1,13 +1,13 @@
 import { View } from "react-native";
 import { price, signedInr } from "@optionpilot/shared";
-import { Text } from "@/components/ui";
+import { Card, Text } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import type { ContractPayoffRow } from "@/lib/derivatives/detail";
 
 /** Net profit or loss per lot at each closing price, with the row nearest spot shaded. */
 export function ContractPayoffTable({ rows }: { rows: ContractPayoffRow[] }) {
   return (
-    <View className="overflow-hidden rounded-2xl border border-border bg-card">
+    <Card className="overflow-hidden">
       <View className="h-11 flex-row items-center border-b border-border px-4">
         <Text size="sm" tone="muted" className="flex-1">
           Closing price
@@ -31,6 +31,6 @@ export function ContractPayoffTable({ rows }: { rows: ContractPayoffRow[] }) {
           </Text>
         </View>
       ))}
-    </View>
+    </Card>
   );
 }

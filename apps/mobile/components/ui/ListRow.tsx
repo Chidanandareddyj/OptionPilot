@@ -1,14 +1,13 @@
-import { Pressable, View } from "react-native";
+import { Pressable } from "react-native";
 import { cn } from "@/lib/cn";
 import { useTheme } from "@/lib/theme/ThemeProvider";
 import { CaretRightIcon, type PhosphorIcon } from "@/components/icons";
+import { Card } from "./Card";
 import { Text } from "./Text";
 
 /** A bordered group of rows. Rows draw their own divider above themselves. */
 export function ListGroup({ children }: { children: React.ReactNode }) {
-  return (
-    <View className="overflow-hidden rounded-2xl border border-border bg-card">{children}</View>
-  );
+  return <Card className="overflow-hidden">{children}</Card>;
 }
 
 type ListRowProps = {

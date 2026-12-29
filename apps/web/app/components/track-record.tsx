@@ -28,7 +28,7 @@ export function TrackRecord() {
   return (
     <>
       <div className="grid gap-4 2xl:grid-cols-[3fr_2fr]">
-        <Card className="gap-4 px-4 py-6 sm:px-6">
+        <Card className="gap-4 p-4 sm:p-6">
           <div className="flex flex-col gap-1">
             <h3 className="text-lg font-semibold">Did the odds hold up?</h3>
             <p className="text-sm text-muted-foreground">
@@ -39,7 +39,7 @@ export function TrackRecord() {
             <TableHeader>
               <TableRow>
                 <TableHead className="h-auto px-2 py-2 whitespace-normal">Chance we stated</TableHead>
-                <TableHead className="px-2 h-auto py-2 text-right max-sm:hidden">Trades</TableHead>
+                <TableHead className="h-auto px-2 py-2 text-right max-sm:hidden">Trades</TableHead>
                 <TableHead className="h-auto px-2 py-2 text-right whitespace-normal">Average stated</TableHead>
                 <TableHead className="h-auto px-2 py-2 text-right whitespace-normal">Made a profit</TableHead>
               </TableRow>
@@ -62,7 +62,7 @@ export function TrackRecord() {
           </p>
         </Card>
 
-        <Card className="gap-4 px-4 py-6 sm:px-6">
+        <Card className="gap-4 p-4 sm:p-6">
           <div className="flex flex-col gap-1">
             <h3 className="text-lg font-semibold">Do our picks make money?</h3>
             <p className="text-sm text-muted-foreground">
@@ -71,12 +71,12 @@ export function TrackRecord() {
           </div>
           <dl className="flex flex-col">
             {PICKS.map((p) => (
-              <div key={p.view} className="flex items-baseline justify-between gap-4 border-t py-3">
+              <div key={p.view} className="flex items-baseline justify-between gap-4 border-t py-3 last:pb-0">
                 <dt className="flex flex-col">
                   <span className="font-medium">{p.view} view</span>
                   <span className="text-sm text-muted-foreground">{p.note}</span>
                 </dt>
-                <dd className={cn("num text-lg font-medium", p.loss && "text-loss")}>{p.value}</dd>
+                <dd className={cn("num shrink-0 text-lg font-medium", p.loss && "text-loss")}>{p.value}</dd>
               </div>
             ))}
           </dl>

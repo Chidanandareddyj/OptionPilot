@@ -18,8 +18,8 @@ const TONE = { profit: "text-profit", loss: "text-loss" };
 /** P/L at the low, middle and high expiry prices, with the chance of profit and charges behind them. */
 export function LikelyOutcomes({ metrics }: { metrics: StrategyMetrics }) {
   return (
-    <section aria-label="Likely outcomes" className="flex flex-col gap-3 rounded-xl bg-background p-4">
-      <dl className="grid grid-cols-2 gap-3 @xl:grid-cols-5">
+    <section aria-label="Likely outcomes" className="flex flex-col gap-4 rounded-xl bg-background p-4 ring-1 ring-border">
+      <dl className="grid grid-cols-2 gap-4 @xl:grid-cols-5">
         <div className="flex flex-col gap-1">
           <dt className="text-sm text-muted-foreground">Chance of profit</dt>
           <dd className="num text-xl font-medium">{chance(metrics.pop)}</dd>
@@ -62,7 +62,7 @@ export function BuyComparison({
   const comparison = buyComparison(metricsOf, expiry);
   if (!comparison) {
     return (
-      <Card size="sm" className="gap-1 px-4 py-3">
+      <Card size="sm" className="gap-1 p-4">
         <h2 className="text-base font-semibold">Call, put or both?</h2>
         <p className="text-sm text-muted-foreground">Analyze {company} again to compare what each could make or lose.</p>
       </Card>
@@ -71,7 +71,7 @@ export function BuyComparison({
   const { options, rows } = comparison;
 
   return (
-    <Card size="sm" className="gap-3 px-4 py-4">
+    <Card size="sm" className="gap-4 p-4">
       <div className="flex flex-col gap-1">
         <h2 className="text-base font-semibold">Call, put or both?</h2>
         <p className="text-sm text-muted-foreground">{buyComparisonLead(company)}</p>

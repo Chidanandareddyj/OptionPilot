@@ -475,7 +475,7 @@ export default function AuthViewClient({ path }: { path: string }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="email-verified-title"
-            className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl bg-popover p-6 text-center ring-1 ring-foreground/10"
+            className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl bg-popover p-6 text-center ring-1 ring-border"
           >
             <CheckCircleIcon aria-hidden weight="fill" className="size-12 text-profit" />
             <div className="flex flex-col gap-2">

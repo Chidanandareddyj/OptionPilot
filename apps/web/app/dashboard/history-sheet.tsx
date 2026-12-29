@@ -58,8 +58,8 @@ export function HistorySheet({
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="w-full gap-0 p-0 sm:max-w-md">
-        <SheetHeader className="gap-1 p-6 pr-16">
+      <SheetContent side="right" className="gap-0 border-border p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md">
+        <SheetHeader className="gap-1 border-b border-border p-4 pr-14 sm:px-6 sm:pr-14">
           <SheetTitle className="text-2xl font-semibold">Analysis history</SheetTitle>
           <SheetDescription>
             {history.length} saved snapshot{history.length === 1 ? "" : "s"}. Open one to reload that analysis.
@@ -76,7 +76,7 @@ export function HistorySheet({
             </EmptyHeader>
           </Empty>
         ) : (
-          <div className="flex flex-col gap-2 overflow-y-auto px-4 pb-4">
+          <div className="flex flex-col gap-2 overflow-y-auto p-4 sm:px-6">
             {history.map((item) => {
               const { spot, formattedTime, note } = describe(item);
               const isSelected = activeId && item.id ? activeId === item.id : false;
@@ -87,8 +87,8 @@ export function HistorySheet({
                   aria-current={isSelected || undefined}
                   onClick={() => onPick(item)}
                   className={cn(
-                    "flex items-center gap-3 rounded-lg px-4 py-3 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50",
-                    isSelected ? "bg-accent ring-1 ring-primary/50" : "bg-card",
+                    "flex items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50",
+                    isSelected ? "border-primary/50 bg-accent" : "border-border bg-card",
                   )}
                 >
                   <div className="flex min-w-0 flex-1 flex-col gap-1">

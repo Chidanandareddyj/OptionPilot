@@ -7,7 +7,7 @@ import { TextField } from "@/components/forms/TextField";
 import { Avatar } from "@/components/settings/Avatar";
 import { FieldCard } from "@/components/settings/FieldCard";
 import { SettingsPage } from "@/components/settings/SettingsPage";
-import { Text } from "@/components/ui";
+import { Card, Text } from "@/components/ui";
 import { ACCOUNT_SESSION_KEY, useAccountSession } from "@/lib/account/hooks";
 import { NAME_MAX_LENGTH, validateDisplayName, validateEmail } from "@/lib/account/model";
 import { AuthError, SignedOutError, useAuth } from "@/lib/auth";
@@ -82,7 +82,7 @@ export default function AccountScreen() {
 
   return (
     <SettingsPage title="Account" form>
-      <View className="overflow-hidden rounded-2xl border border-border bg-card">
+      <Card className="overflow-hidden">
         <View className="flex-row items-center justify-between gap-4 p-4 pb-5">
           <View className="flex-1 gap-1">
             <Text size="lg" weight="semibold">
@@ -110,7 +110,7 @@ export default function AccountScreen() {
             An avatar is optional but we recommend adding one.
           </Text>
         </View>
-      </View>
+      </Card>
 
       <FieldCard
         title="Name"

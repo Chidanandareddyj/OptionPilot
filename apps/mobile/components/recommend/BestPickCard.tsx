@@ -30,7 +30,7 @@ export function BestPickCard({ pick, onShowPayoff }: BestPickCardProps) {
         </View>
       </View>
 
-      <View className="flex-row flex-wrap gap-x-4 gap-y-1">
+      <View className="flex-row flex-wrap gap-x-4 gap-y-1 border-t border-border pt-3">
         {pick.figures.map((figure) => (
           <Text key={figure.label} size="sm" tone="muted">
             {figure.label}{" "}

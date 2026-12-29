@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { ArrowRightIcon, CheckIcon, XIcon } from "@/components/icons";
-import { Tag, Text } from "@/components/ui";
+import { Card, Tag, Text } from "@/components/ui";
 import type { RankedRow } from "@/lib/analysis/recommend";
 import { cn } from "@/lib/cn";
 import { useTheme } from "@/lib/theme/ThemeProvider";
@@ -13,7 +13,7 @@ export function RankedList({ rows, onShowPayoff }: RankedListProps) {
   const { colors } = useTheme();
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <View className="overflow-hidden rounded-2xl border border-border bg-card">
+    <Card className="overflow-hidden">
       {rows.map((row, index) => {
         const expanded = open === row.key;
         return (
@@ -65,6 +65,6 @@ export function RankedList({ rows, onShowPayoff }: RankedListProps) {
           </View>
         );
       })}
-    </View>
+    </Card>
   );
 }

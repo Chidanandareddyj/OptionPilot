@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { Tag, Text, type TextProps } from "@/components/ui";
+import { Card, Tag, Text, type TextProps } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { signed, signedPercent } from "@/lib/analysis/format";
 import type { PayoffTableRow } from "@/lib/analysis/model";
@@ -10,7 +10,7 @@ const toneOf = (value: number): TextProps["tone"] => (value > 0 ? "profit" : val
 /** P&L per lot and ROI at every price of the expiry table, with the row nearest spot marked. */
 export function PayoffTable({ rows }: { rows: PayoffTableRow[] }) {
   return (
-    <View className="overflow-hidden rounded-2xl border border-border bg-card">
+    <Card className="overflow-hidden">
       <View className="h-10 flex-row items-center border-b border-border px-4">
         <Text size="xs" tone="muted" className="w-[128px]">
           Price at expiry
@@ -43,6 +43,6 @@ export function PayoffTable({ rows }: { rows: PayoffTableRow[] }) {
           </Text>
         </View>
       ))}
-    </View>
+    </Card>
   );
 }
