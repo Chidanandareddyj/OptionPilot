@@ -78,7 +78,7 @@ export function MobileDerivativeCard({
       </div>
 
       {/* Primary 3-Metric Matrix */}
-      <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/60 p-2.5">
+      <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/60 p-3">
         <div className="flex flex-col">
           <span className="text-[10px] text-muted-foreground uppercase tracking-wide">
             Max Profit
@@ -112,7 +112,7 @@ export function MobileDerivativeCard({
       </div>
 
       {/* Secondary Details: Investment & Breakeven Distance */}
-      <div className="flex items-center justify-between text-xs text-muted-foreground px-0.5">
+      <div className="flex items-center justify-between text-xs gap-2 text-muted-foreground">
         <span>
           Investment:{" "}
           <strong className="num text-foreground font-medium">
@@ -128,7 +128,7 @@ export function MobileDerivativeCard({
       </div>
 
       {/* Card Actions: Payoff toggle and Direct Analyze */}
-      <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-3">
+      <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
         <Button
           type="button"
           variant="ghost"
@@ -154,7 +154,7 @@ export function MobileDerivativeCard({
 
       {/* Collapsible Payoff Table for Mobile */}
       {open && item.payoff.length > 0 && (
-        <div className="mt-2 overflow-x-auto rounded-lg border border-border bg-background p-2">
+        <div className="overflow-hidden rounded-lg border border-border bg-background">
           <Table className="text-right text-xs">
             <TableHeader>
               <TableRow className="hover:bg-transparent">

@@ -1,6 +1,6 @@
 import { Pressable, View } from "react-native";
 import { CaretDownIcon, CaretUpIcon } from "@/components/icons";
-import { Skeleton, Text } from "@/components/ui";
+import { Card, Skeleton, Text } from "@/components/ui";
 import { cn } from "@/lib/cn";
 import { money, signedPercent } from "@/lib/analysis/format";
 import type { QuoteRowData } from "@/lib/market/recent";
@@ -49,7 +49,7 @@ export function RecentSymbols({ rows, loading, approximate, onSelect }: RecentSy
           {rows.length}
         </Text>
       </View>
-      <View className="overflow-hidden rounded-2xl border border-border bg-card">
+      <Card className="overflow-hidden">
         {rows.map((row, index) => (
           <Pressable
             key={row.symbol}
@@ -73,7 +73,7 @@ export function RecentSymbols({ rows, loading, approximate, onSelect }: RecentSy
             </View>
           </Pressable>
         ))}
-      </View>
+      </Card>
       {approximate ? (
         <Text size="xs" tone="faint" className="mt-2 px-1">
           Index levels are approximate right now. Live quotes are not available.

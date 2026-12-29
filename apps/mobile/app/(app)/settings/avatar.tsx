@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useQueryClient } from "@tanstack/react-query";
 import { CameraIcon, ImageIcon, TrashIcon } from "@/components/icons";
-import { Text } from "@/components/ui";
+import { Card, Text } from "@/components/ui";
 import { pickAvatar } from "@/lib/account/avatar";
 import { ACCOUNT_SESSION_KEY } from "@/lib/account/hooks";
 import { AuthError, SignedOutError, useAuth } from "@/lib/auth";
@@ -73,7 +73,7 @@ export default function AvatarSheet() {
         style={{ backgroundColor: surface.scrim }}
       />
       <View className="gap-2 px-2" style={{ paddingBottom: Math.max(insets.bottom - 2, 16) }}>
-        <View className="overflow-hidden rounded-2xl border border-border bg-card">
+        <Card className="overflow-hidden">
           <View className="items-center p-3">
             <Text size="sm" tone="muted">
               {busy ? "Saving your avatar" : "Change avatar"}
@@ -102,7 +102,7 @@ export default function AvatarSheet() {
               </Text>
             </View>
           ) : null}
-        </View>
+        </Card>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Cancel"

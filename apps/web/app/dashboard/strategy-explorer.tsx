@@ -83,7 +83,7 @@ function ComparePane({
       {strategy ? (
         <StrategyDetail strategy={strategy} metrics={metricsFor(strategy.key, decision, estimates)} />
       ) : (
-        <Empty className="rounded-xl bg-card ring-1 ring-foreground/10">
+        <Empty className="rounded-xl bg-card ring-1 ring-border">
           <EmptyHeader>
             <EmptyTitle>Nothing to compare yet</EmptyTitle>
             <EmptyDescription>Check the {pane} view above to compare.</EmptyDescription>
@@ -192,7 +192,7 @@ export default function StrategyExplorer({
   return (
     <div className="flex flex-col gap-4">
       {/* Header: Adaptive for Mobile / Tablet / Laptop */}
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 px-1 md:px-2">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className="text-xs text-muted-foreground">NSE F&amp;O · Option Chain</span>
           <div className="flex items-baseline gap-3">
@@ -207,13 +207,13 @@ export default function StrategyExplorer({
         </div>
 
         {spot > 0 && (
-          <div className="hidden flex-col gap-1 pb-1 md:flex">
+          <div className="hidden flex-col gap-1 md:flex">
             <span className="text-xs text-muted-foreground">Spot Price</span>
             <span className="num text-3xl font-medium">₹{spot.toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-1.5 pb-1 sm:gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {atmStrike != null && (
             <Badge variant="outline" className="num h-8 rounded-lg px-2.5 text-xs font-normal md:h-9 md:px-3 md:text-sm">
               ATM {Number(atmStrike).toLocaleString("en-IN")}
@@ -238,7 +238,7 @@ export default function StrategyExplorer({
       </header>
 
       {showJson && (
-        <Card size="sm" className="gap-2 px-4">
+        <Card size="sm" className="gap-2 p-4">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium">Calculator response</span>
             <Button variant="ghost" size="sm" onClick={() => navigator.clipboard.writeText(JSON.stringify(data, null, 2))}>
@@ -285,10 +285,11 @@ export default function StrategyExplorer({
       <div className="flex flex-col gap-3 md:hidden">
         {/* Compare Mode Payoff Accordion / Toggle for Mobile */}
         {compareMode && (
-          <div className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3">
+          <div className="flex flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-border">
             <div className="flex rounded-lg bg-muted p-1 gap-1">
               <button
                 type="button"
+                aria-pressed={mobileComparePane === "left"}
                 onClick={() => setMobileComparePane("left")}
                 className={cn(
                   "flex-1 rounded-md py-1.5 text-xs font-semibold transition-colors",
@@ -299,6 +300,7 @@ export default function StrategyExplorer({
               </button>
               <button
                 type="button"
+                aria-pressed={mobileComparePane === "right"}
                 onClick={() => setMobileComparePane("right")}
                 className={cn(
                   "flex-1 rounded-md py-1.5 text-xs font-semibold transition-colors",
@@ -323,7 +325,7 @@ export default function StrategyExplorer({
         )}
 
         {/* Filter and Search Controls */}
-        <div className="flex flex-col gap-2 pt-1">
+        <div className="flex flex-col gap-2">
           <div className="relative w-full">
             <MagnifyingGlassIcon aria-hidden className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -331,11 +333,12 @@ export default function StrategyExplorer({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search strategy name or tagline..."
-              className="h-10 bg-muted pl-9 text-sm"
+              aria-label="Search strategy"
+              className="h-9 bg-muted pl-8 text-sm"
             />
           </div>
 
-          <div className="flex gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+          <div className="flex flex-wrap gap-2">
             {FILTERS.map((f) => (
               <button
                 key={f.id}
@@ -358,7 +361,7 @@ export default function StrategyExplorer({
         </div>
 
         {/* High-density Touch Cards List */}
-        <div className="flex flex-col gap-2.5">
+        <div className="flex flex-col gap-3">
           {visible.length > 0 ? (
             visible.map((s) => (
               <MobileStrategyCard
@@ -399,7 +402,7 @@ export default function StrategyExplorer({
         ) : (
           <div className="grid grid-cols-12 gap-4 items-start">
             {/* Left Column (5 cols): Master Strategy List & Filters */}
-            <div className="col-span-5 flex flex-col gap-3">
+            <div className="col-span-5 flex min-w-0 flex-col gap-3">
               <div className="flex flex-col gap-2">
                 <div className="relative">
                   <MagnifyingGlassIcon aria-hidden className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -408,10 +411,11 @@ export default function StrategyExplorer({
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     placeholder="Search strategy..."
-                    className="h-9 bg-muted pl-9 text-xs"
+                    aria-label="Search strategy"
+                    className="h-9 bg-muted pl-8 text-xs"
                   />
                 </div>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-2">
                   {FILTERS.map((f) => (
                     <button
                       key={f.id}
@@ -431,7 +435,7 @@ export default function StrategyExplorer({
               </div>
 
               {/* Scrollable Master List */}
-              <div className="flex flex-col gap-2 max-h-[720px] overflow-y-auto pr-1">
+              <div className="flex max-h-[720px] flex-col gap-3 overflow-y-auto pr-1">
                 {visible.map((s) => (
                   <MobileStrategyCard
                     key={s.key}
@@ -446,7 +450,7 @@ export default function StrategyExplorer({
             </div>
 
             {/* Right Column (7 cols): Sticky Payoff Chart, Stats & Legs */}
-            <div className="col-span-7 sticky top-20">
+            <div className="col-span-7 sticky top-20 min-w-0">
               {active && <StrategyDetail strategy={active} metrics={metricsOf(active.key)} />}
             </div>
           </div>
@@ -470,7 +474,7 @@ export default function StrategyExplorer({
           )
         )}
 
-        <Card className="gap-4 p-6">
+        <Card className="min-w-0 gap-4 p-4 lg:p-6">
           <CardHeader className="flex flex-row flex-wrap items-end gap-4 p-0">
             <div className="flex flex-col gap-1">
               <CardTitle className="text-xl font-semibold">Compare all {strategies.length} strategies</CardTitle>
@@ -517,12 +521,11 @@ export default function StrategyExplorer({
                   type="single"
                   value={focusPane}
                   onValueChange={(v) => v && setFocusPane(v as Pane)}
-                  variant="outline"
-                  spacing={2}
+                  className="segmented"
                   aria-label="Pane that rows load into"
                 >
                   {(["left", "right"] as const).map((pane) => (
-                    <ToggleGroupItem key={pane} value={pane} className={cn(CHIP, "capitalize")}>
+                    <ToggleGroupItem key={pane} value={pane} className="capitalize">
                       {pane}
                     </ToggleGroupItem>
                   ))}
@@ -531,7 +534,7 @@ export default function StrategyExplorer({
             )}
           </div>
 
-          <CardContent className="p-0">
+          <CardContent className="overflow-hidden rounded-xl border border-border p-0">
             {visible.length > 0 ? (
               <Table>
                 <TableHeader>

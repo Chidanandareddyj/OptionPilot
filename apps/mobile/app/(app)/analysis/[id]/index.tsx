@@ -132,7 +132,7 @@ export default function AnalysisScreen() {
           <SegmentedControl segments={segments} value={panel} onChange={setPanel} />
         </View>
 
-        <View className="mt-3">
+        <View className="mt-4">
           {panel === "payoff" ? (
             <View className="gap-3">
               <PayoffCard strategy={strategy} spot={header.spot} metrics={metrics} />

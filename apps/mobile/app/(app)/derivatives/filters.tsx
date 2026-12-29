@@ -44,7 +44,7 @@ export default function FiltersSheet() {
 
   return (
     <View className="bg-card px-4 pt-6" style={{ paddingBottom: Math.max(insets.bottom, 24) + 8 }}>
-      <View className="mb-5 flex-row items-center">
+      <View className="mb-4 flex-row items-center">
         <Text size="2xl" weight="semibold" tight accessibilityRole="header" className="flex-1">
           Filters
         </Text>
@@ -59,7 +59,7 @@ export default function FiltersSheet() {
         </Pressable>
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets scrollEnabled={false} contentContainerClassName="gap-5">
+      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets scrollEnabled={false} contentContainerClassName="gap-4">
         <Section title="Strategy">
           <StrategySwitcher value={strategy} onChange={setStrategy} />
         </Section>
@@ -92,7 +92,7 @@ export default function FiltersSheet() {
           />
         </View>
 
-        <View className="gap-2 pt-1">
+        <View className="gap-2 border-t border-border pt-4">
           <Button
             label={`Show ${matches} ${matches === 1 ? "contract" : "contracts"}`}
             variant="primary"

@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { SignOutIcon } from "@/components/icons";
-import { Text } from "@/components/ui";
+import { Card, Text } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useScreenInsets } from "@/lib/safe-area";
 import { surfaceColors } from "@/lib/theme/colors";
@@ -33,7 +33,7 @@ export default function SignOutConfirm() {
         style={{ backgroundColor: surface.scrim }}
       />
       <View className="gap-2 px-2" style={{ paddingBottom: Math.max(insets.bottom - 2, 16) }}>
-        <View className="overflow-hidden rounded-2xl border border-border bg-card">
+        <Card className="overflow-hidden">
           <View className="items-center gap-1 p-4">
             <Text weight="semibold">Sign out of OptionPilot?</Text>
             {user ? (
@@ -55,7 +55,7 @@ export default function SignOutConfirm() {
               {busy ? "Signing out" : "Sign out"}
             </Text>
           </Pressable>
-        </View>
+        </Card>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Cancel"

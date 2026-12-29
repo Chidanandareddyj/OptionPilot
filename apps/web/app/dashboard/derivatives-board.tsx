@@ -57,8 +57,6 @@ const COLUMNS: { key: SortKey; label: string; right?: boolean }[] = [
   { key: "beDistancePct", label: "Breakeven away", right: true },
 ];
 
-const CHIP = "h-9 rounded-full px-4 text-sm data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-primary-foreground";
-
 export default function DerivativesBoard({ onAnalyze }: { onAnalyze: (symbol: string) => void }) {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [feed, setFeed] = useState<Feed | null>(null);
@@ -135,7 +133,7 @@ export default function DerivativesBoard({ onAnalyze }: { onAnalyze: (symbol: st
 
   return (
     <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-end gap-4 px-2">
+      <header className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
           <span className="text-sm text-muted-foreground">Screener</span>
           <h1 className="text-4xl font-semibold tracking-tight">All derivatives</h1>
@@ -172,7 +170,7 @@ export default function DerivativesBoard({ onAnalyze }: { onAnalyze: (symbol: st
         </Alert>
       )}
 
-      <div className="flex flex-wrap items-end gap-4 px-2">
+      <div className="flex flex-wrap items-end gap-4 rounded-xl bg-card p-4 ring-1 ring-border">
         <div className="flex flex-col gap-2">
           <Label className="text-sm text-muted-foreground">Strategy</Label>
           <Select value={strategy} onValueChange={setStrategy}>
@@ -209,12 +207,11 @@ export default function DerivativesBoard({ onAnalyze }: { onAnalyze: (symbol: st
             type="single"
             value={view.investment}
             onValueChange={(v) => v && patch({ investment: v as View["investment"] })}
-            variant="outline"
-            spacing={2}
+            className="segmented"
             aria-label="Investment"
           >
             {(["all", "low", "high"] as const).map((v) => (
-              <ToggleGroupItem key={v} value={v} className={cn(CHIP, "capitalize")}>
+              <ToggleGroupItem key={v} value={v} className="capitalize">
                 {v}
               </ToggleGroupItem>
             ))}
@@ -250,7 +247,7 @@ export default function DerivativesBoard({ onAnalyze }: { onAnalyze: (symbol: st
         </label>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <span className="text-sm text-muted-foreground">
           {count}
           {staleCount > 0 && (view.hideStale ? `. ${staleNote(staleCount, true)}.` : `, ${staleNote(staleCount, false)}.`)}
@@ -285,7 +282,7 @@ export default function DerivativesBoard({ onAnalyze }: { onAnalyze: (symbol: st
       </div>
 
       {/* Laptop & Desktop (>= 1024px): Preserved Pro Table */}
-      <Card className="hidden lg:block gap-0 p-2">
+      <Card className="hidden overflow-hidden p-0 lg:block">
         <Table className="min-w-[56rem]">
           <TableHeader>
             <TableRow className="hover:bg-transparent">

@@ -70,6 +70,7 @@
 }
 
 @theme inline {
+  --shadow-floating: 0 8px 22px rgb(0 0 0 / 7%), 0 2px 4px rgb(0 0 0 / 5%);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-heading: var(--font-sans);
@@ -151,6 +152,16 @@
   }
 }
 
+/* Keep the loading and loaded workspace aligned around the fixed navigation. */
+@utility workspace-layout {
+  @apply flex flex-col gap-4 px-4 pt-4 md:px-6 md:pt-20 lg:flex-row lg:items-start lg:gap-6;
+  padding-bottom: calc(--spacing(24) + env(safe-area-inset-bottom, 0px));
+
+  @variant md {
+    padding-bottom: --spacing(12);
+  }
+}
+
 @utility num {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
@@ -160,6 +171,63 @@
   background-image: linear-gradient(90deg, var(--hero-from), var(--hero-to));
   background-clip: text;
   color: transparent;
+}
+
+/* Selected navigation stays quieter than a primary action. */
+@utility current-view {
+  background: color-mix(in srgb, var(--primary) 13%, var(--card));
+  color: color-mix(in srgb, var(--primary) 80%, var(--foreground));
+}
+
+/* Two or three equal options. Radix owns focus, selection and keyboard input. */
+.segmented {
+  --segments: 2;
+  position: relative;
+  isolation: isolate;
+  gap: 0;
+  padding: 0.25rem;
+  border-radius: var(--radius-xl);
+  background: var(--accent);
+}
+
+.segmented:has(> :nth-child(3)) { --segments: 3; }
+
+.segmented::before {
+  content: "";
+  position: absolute;
+  inset: 0.25rem auto 0.25rem 0.25rem;
+  width: calc((100% - 0.5rem) / var(--segments));
+  z-index: -1;
+  border-radius: var(--radius-lg);
+  background: light-dark(var(--popover), #414141);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 14%), 0 0 0 1px rgb(0 0 0 / 4%);
+}
+
+.segmented:has(> :nth-child(2)[data-state="on"])::before { transform: translateX(100%); }
+.segmented:has(> :nth-child(3)[data-state="on"])::before { transform: translateX(200%); }
+
+.segmented > button {
+  flex: 1 0 0;
+  min-width: 3.75rem;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.segmented > button:is(:hover, :focus-visible, [data-state="on"]) {
+  color: var(--foreground);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .segmented::before { transition: transform 220ms cubic-bezier(.22,.8,.2,1); }
+  .segmented > button:active { scale: .97; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segmented > button { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .segmented > button[data-state="on"] { outline: 2px solid Highlight; }
 }
 
 @utility glass {
@@ -238,7 +306,7 @@
 }
 
 .auth-form [data-slot="input-otp-slot"] {
-  width: 44px;
+  width: min(2.75rem, 12vw);
   height: 52px;
   background-color: var(--muted);
   font-family: var(--font-mono);

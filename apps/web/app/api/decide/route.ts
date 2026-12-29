@@ -3,7 +3,8 @@ import { getLotSize } from "@/upstoxservices/getLotSize";
 import { getOptions } from "@/upstoxservices/getOptions";
 
 import { BadRequestError, mergeCompareDecision, parseDecideInput, UnauthorizedError } from "@optionpilot/shared";
-import { expiryMsLeft, recommendStrategies } from "@optionpilot/shared";
+import { recommendStrategies } from "@optionpilot/shared";
+import { prepareDecisionAnalysis } from "@/lib/decision-analysis";
 import { explainDecision } from "@/lib/explain";
 import { getRequestUserId } from "@/lib/auth/request-user";
 import { prisma } from "@/lib/db";
@@ -21,30 +22,31 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Analysis not found" }, { status: 404 });
     }
 
-    const result = analysis.result as Record<string, unknown>;
-    const { underlying_key, expiry_date } = result;
-    if (typeof underlying_key !== "string" || typeof expiry_date !== "string") {
-      throw new Error("Analysis is missing underlying_key or expiry_date");
-    }
-    if (expiryMsLeft(expiry_date) <= 0) {
-      throw new BadRequestError(`Expiry ${expiry_date} has passed; run a new analysis`);
-    }
-
-    const [chain, lotSize, closes] = await Promise.all([
-      getOptions(underlying_key, expiry_date),
-      getLotSize(underlying_key, expiry_date),
-      getDailyCloses(underlying_key).catch(() => []),
-    ]);
+    const prepared = await prepareDecisionAnalysis(
+      { result: analysis.result as Record<string, unknown>, fallbackCompanyName: analysis.company },
+      { getOptions, getLotSize, getDailyCloses },
+    );
 
     // The language model only explains the result. It has no say in the order or the pick.
-    const ranked = recommendStrategies({ result, chain, lotSize, closes, view, maxLoss });
+    const ranked = recommendStrategies({
+      result: prepared.result,
+      chain: prepared.chain,
+      lotSize: prepared.lotSize,
+      closes: prepared.closes,
+      view,
+      maxLoss,
+    });
     const decision = { ...ranked, summary: await explainDecision(ranked) };
 
-    const stored = pane ? mergeCompareDecision(analysis.decision, pane, decision) : decision;
+    // A rollover must not retain decisions made against the expired chain, including the other compare pane.
+    const stored = pane
+      ? mergeCompareDecision(prepared.rolled ? null : analysis.decision, pane, decision)
+      : decision;
 
     await prisma.analysis.update({
       where: { id: analysis.id },
       data: {
+        ...(prepared.rolled ? { result: prepared.result as Prisma.InputJsonValue } : {}),
         decision: stored as Prisma.InputJsonValue,
         updatedAt: new Date(),
       },

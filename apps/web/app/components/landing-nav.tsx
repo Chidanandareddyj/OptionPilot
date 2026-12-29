@@ -33,7 +33,7 @@ export function LandingNav({
 }) {
   return (
     <PillNav>
-      <div className="flex items-center max-lg:hidden">
+      <div className="mr-1 hidden items-center border-r pr-1 lg:flex">
         {LANDING_SECTIONS.map((s) => (
           <PillLink key={s.id} asChild>
             <a href={`#${s.id}`}>{s.label}</a>

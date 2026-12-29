@@ -16,6 +16,7 @@ import { LandingNav } from "./landing-nav";
 import { MarketClock } from "./market-clock";
 import { MarketTicker } from "./market-ticker";
 import { PayoffFigure } from "./payoff-figure";
+import { PUBLIC_GUTTER } from "./public-layout";
 import { ScrollReveal } from "./scroll-reveal";
 import { Sparkline } from "./sparkline";
 import { TrackRecord } from "./track-record";
@@ -144,10 +145,10 @@ function Section({
   className?: string;
 }) {
   return (
-    <section id={id} aria-labelledby={title ? `${id}-title` : undefined} className={cn("scroll-mt-24 px-4 pb-24 sm:px-8 lg:px-16", className)}>
-      <div className="grid gap-4 lg:grid-cols-[288px_1fr] lg:gap-16">
-        <span className="pt-3 text-sm text-faint">{label}</span>
-        <div className="flex min-w-0 flex-col gap-8">
+    <section id={id} aria-labelledby={title ? `${id}-title` : undefined} className={cn("scroll-mt-24 pb-16 sm:pb-24", PUBLIC_GUTTER, className)}>
+      <div className="grid gap-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)] lg:gap-12">
+        <span className="text-sm text-faint lg:pt-3">{label}</span>
+        <div className="flex min-w-0 flex-col gap-6 sm:gap-8">
           {title && (
             <div className="flex flex-col gap-4">
               <h2 id={`${id}-title`} className="max-w-[680px] text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
@@ -195,7 +196,7 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
       <LandingNav isLoggedIn={isLoggedIn} onAuthClick={handleAuthClick} />
 
       <main>
-        <section id="overview" aria-labelledby="hero-title" className="scroll-mt-24 px-4 pt-24 pb-24 sm:px-8 lg:px-16">
+        <section id="overview" aria-labelledby="hero-title" className={cn("scroll-mt-24 pt-24 pb-16 sm:pb-24", PUBLIC_GUTTER)}>
           <div className="grid items-center gap-12 xl:grid-cols-[1fr_592px] xl:gap-16">
             <div className="flex flex-col gap-6">
               <h1
@@ -227,28 +228,30 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
             </div>
 
             <Card className="gap-0 p-2" aria-label="Schematic payoff diagram of a bull call spread">
-              <CardHeader className="flex flex-row items-center gap-3 px-4 pt-2 pb-2">
+              <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-x-3 gap-y-2 px-2 py-2 sm:px-4">
                 <div className="flex flex-col">
                   <CardTitle className="text-base font-semibold">Bull Call Spread</CardTitle>
                   <span className="text-sm text-faint">Buy a lower call, sell a higher call · at expiry</span>
                 </div>
-                <Badge variant="secondary" className="ml-auto h-6 rounded-md px-2 font-normal">
+                <Badge variant="secondary" className="h-6 rounded-md px-2 font-normal">
                   Fig. 1 · Illustrative
                 </Badge>
               </CardHeader>
-              <CardContent className="rounded-lg bg-background px-2 pt-2">
+              <CardContent className="rounded-lg border bg-background px-2 pt-2">
                 <PayoffFigure height={344} />
               </CardContent>
-              <CardFooter className="flex flex-wrap items-center gap-x-6 gap-y-1 border-0 bg-transparent px-4 py-3 text-sm text-muted-foreground">
+              <CardFooter className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-0 bg-transparent px-2 py-3 sm:px-4 text-sm text-muted-foreground">
                 <span>Capped cost, capped gain</span>
-                <span className="ml-auto">Live strikes and premiums in the terminal</span>
+                <span>Live strikes and premiums in the terminal</span>
               </CardFooter>
             </Card>
           </div>
 
-          <Card size="sm" className="mt-12 flex-row flex-wrap items-center gap-x-8 gap-y-2 px-6 py-3">
-            <MarketClock className="text-sm" />
-            <MarketTicker showStatus={false} />
+          <Card size="sm" className="mt-8 flex-row flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:mt-12 sm:px-6">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+              <MarketClock className="text-sm" />
+              <MarketTicker showStatus={false} />
+            </div>
             <span className="text-sm text-faint lg:ml-auto">Data from Upstox market APIs</span>
           </Card>
         </section>
@@ -278,26 +281,26 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="px-4 py-3">No.</TableHead>
-                  <TableHead className="px-4 py-3">Strategy</TableHead>
-                  <TableHead className="px-4 py-3">View</TableHead>
+                  <TableHead className="hidden px-4 py-3 sm:table-cell">No.</TableHead>
+                  <TableHead className="px-2 py-3 sm:px-4">Strategy</TableHead>
+                  <TableHead className="px-2 py-3 sm:px-4">View</TableHead>
                   <TableHead className="px-4 py-3 max-md:hidden">How it works</TableHead>
-                  <TableHead className="px-4 py-3 text-right">Payoff shape</TableHead>
+                  <TableHead className="px-2 py-3 text-right sm:px-4">Payoff shape</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {STRATEGIES.map((s, i) => (
                   <TableRow key={s.name} className="h-20">
-                    <TableCell className="num w-12 px-4 text-muted-foreground">{String(i + 1).padStart(2, "0")}</TableCell>
-                    <TableCell className="px-4">
+                    <TableCell className="num hidden w-12 px-4 text-muted-foreground sm:table-cell">{String(i + 1).padStart(2, "0")}</TableCell>
+                    <TableCell className="px-2 sm:px-4">
                       <span className="block text-lg font-semibold sm:text-xl">{s.name}</span>
                       <span className="text-xs text-faint">{s.tag}</span>
                     </TableCell>
-                    <TableCell className="px-4">
+                    <TableCell className="px-2 sm:px-4">
                       <ViewBadge view={s.view} />
                     </TableCell>
                     <TableCell className="max-w-sm px-4 whitespace-normal text-muted-foreground max-md:hidden">{s.desc}</TableCell>
-                    <TableCell className="px-4">
+                    <TableCell className="px-2 sm:px-4">
                       <div className="flex justify-end">
                         <Sparkline points={s.shape} width={120} height={40} />
                       </div>
@@ -318,7 +321,7 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
           <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {STEPS.map((st) => (
               <li key={st.n}>
-                <Card className="h-full gap-2 px-6 py-6">
+                <Card className="h-full gap-2 p-4 sm:p-6">
                   <span className="num text-sm text-primary">{st.n}</span>
                   <h3 className="text-lg font-semibold">{st.title}</h3>
                   <p className="text-sm text-muted-foreground">{st.desc}</p>
@@ -326,7 +329,7 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
               </li>
             ))}
           </ol>
-          <Card className="max-w-[760px] gap-4 px-6 py-6">
+          <Card className="max-w-[760px] gap-4 p-4 sm:p-6">
             <span className="text-sm text-faint">Sample explanation, with illustrative numbers</span>
             <blockquote className="text-xl leading-snug font-medium text-balance">
               &ldquo;A Bull Call Spread fits your bullish view, and its loss is capped at ₹6,200, inside your ₹20,000 budget.{" "}
@@ -362,7 +365,7 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
         >
           <div className="grid gap-4 md:grid-cols-3">
             {INSIGHTS.map((m) => (
-              <Card key={m.title} className="gap-2 px-6 py-6">
+              <Card key={m.title} className="gap-2 p-4 sm:p-6">
                 <h3 className="text-lg font-semibold">{m.title}</h3>
                 <p className="text-sm text-muted-foreground">{m.desc}</p>
               </Card>
@@ -377,9 +380,9 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
           lead="Built for Indian retail traders to level the playing field against institutions. All defined-risk strategies, live NSE & BSE option chains, and quant modeling are completely free."
         >
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card className="gap-6 px-6 py-6 ring-primary/40">
+            <Card className="gap-6 p-4 sm:p-6 ring-primary/40">
               <CardHeader className="gap-2 px-0">
-                <div className="flex items-baseline justify-between gap-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <CardTitle className="text-xl font-semibold">Community Trader</CardTitle>
                   <span className="num text-2xl font-semibold">
                     ₹0 <span className="font-sans text-sm font-normal text-muted-foreground">/ forever</span>
@@ -399,9 +402,9 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
               </Button>
             </Card>
 
-            <Card className="gap-6 px-6 py-6">
+            <Card className="gap-6 p-4 sm:p-6">
               <CardHeader className="gap-2 px-0">
-                <div className="flex items-baseline justify-between gap-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <CardTitle className="text-xl font-semibold">Open Source &amp; Serverless</CardTitle>
                   <Badge variant="secondary" className="h-6 rounded-md px-2 font-normal">
                     MIT / Open
@@ -427,18 +430,18 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
         </Section>
 
         <Section id="faq" label="FAQ" title="Questions traders ask first">
-          <Accordion type="single" collapsible defaultValue="0" className="max-w-[760px]">
+          <Accordion type="single" collapsible defaultValue="0" className="max-w-[760px] gap-1 rounded-2xl bg-card p-2 ring-1 ring-border">
             {FAQ.map((f, i) => (
-              <AccordionItem key={f.q} value={String(i)}>
-                <AccordionTrigger className="py-4 text-lg font-medium">{f.q}</AccordionTrigger>
-                <AccordionContent className="text-base text-muted-foreground">{f.a}</AccordionContent>
+              <AccordionItem key={f.q} value={String(i)} className="rounded-xl not-last:border-0 data-[state=open]:bg-accent/60">
+                <AccordionTrigger className="items-center gap-4 rounded-xl px-3 py-3 text-lg font-medium hover:no-underline aria-[expanded=false]:hover:bg-accent/50 sm:px-4 sm:py-4 [&[aria-expanded=true]_svg]:text-primary">{f.q}</AccordionTrigger>
+                <AccordionContent className="px-3 pb-4 text-base text-muted-foreground sm:px-4 sm:pr-12">{f.a}</AccordionContent>
               </AccordionItem>
             ))}
           </Accordion>
         </Section>
       </main>
 
-      <footer className="flex flex-wrap items-center gap-x-8 gap-y-4 border-t px-4 py-8 text-sm text-muted-foreground sm:px-8 lg:px-16">
+      <footer className={cn("flex flex-wrap items-center gap-x-8 gap-y-4 border-t py-8 text-sm text-muted-foreground", PUBLIC_GUTTER)}>
         <Brand />
         <span>Educational tool. Not investment advice.</span>
         <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="hover:text-foreground sm:ml-auto">

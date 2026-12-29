@@ -85,7 +85,7 @@ export function MobileBottomNav({
     <>
       <nav
         aria-label="Mobile Navigation"
-        className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t border-border bg-card/95 px-2 backdrop-blur-lg supports-[backdrop-filter]:bg-card/80 pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom,0px))] items-center justify-around border-t border-border bg-card/95 px-2 backdrop-blur-lg supports-[backdrop-filter]:bg-card/80 pb-[env(safe-area-inset-bottom)] md:hidden"
       >
         {/* 1. Strategy Terminal */}
         <button
@@ -180,10 +180,10 @@ export function MobileBottomNav({
 
       {/* Mobile Account & Organization Bottom Sheet */}
       <Sheet open={accountSheetOpen} onOpenChange={setAccountSheetOpen}>
-        <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto rounded-t-2xl p-0">
+        <SheetContent side="bottom" className="max-h-[85dvh] gap-0 overflow-y-auto rounded-t-2xl p-0">
           <div className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-muted-foreground/20" />
 
-          <SheetHeader className="px-5 pt-3 pb-2 text-left">
+          <SheetHeader className="px-4 pt-4 pb-2 text-left">
             <div className="flex items-center gap-3">
               <Avatar className="size-11 rounded-lg">
                 {user.image && <AvatarImage src={user.image} alt="" className="rounded-lg" />}
@@ -229,7 +229,7 @@ export function MobileBottomNav({
 
           {/* Quick Navigation Links */}
           <div className="flex flex-col gap-1 px-4 py-2">
-            <span className="px-2 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+            <span className="px-3 pb-1 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
               Account &amp; Security
             </span>
             <Link
@@ -260,7 +260,7 @@ export function MobileBottomNav({
 
           {/* Theme Selection using native buttons (dialog-safe) */}
           <div className="border-t border-border px-4 py-3">
-            <div className="flex items-center justify-between px-2 pb-2">
+            <div className="flex items-center justify-between pb-2">
               <span className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
                 <CircleHalfIcon className="size-4" /> Appearance
               </span>
@@ -273,6 +273,7 @@ export function MobileBottomNav({
                   <button
                     key={t.value}
                     type="button"
+                    aria-pressed={isCurrent}
                     onClick={() => setTheme(t.value)}
                     className={cn(
                       "flex items-center justify-between rounded-lg px-3 py-2 text-xs font-medium transition-colors",
@@ -290,7 +291,7 @@ export function MobileBottomNav({
           </div>
 
           {/* Sign Out Action */}
-          <div className="border-t border-border p-4">
+          <div className="border-t border-border p-4 pb-[max(1rem,env(safe-area-inset-bottom,0px))]">
             <Link
               href="/auth/sign-out"
               prefetch={false}

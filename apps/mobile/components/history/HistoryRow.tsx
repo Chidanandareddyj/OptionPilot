@@ -24,7 +24,7 @@ export const HistoryRow = memo(function HistoryRow({ analysis, onOpen, onDelete 
       onPress={() => onOpen(analysis)}
       onAction={() => onDelete(analysis)}
     >
-      <Card className="gap-[11px] px-4 pb-3 pt-[13px]">
+      <Card className="gap-3 px-4 py-3">
         <View className="flex-row items-center justify-between">
           <Text size="lg" weight="semibold" numberOfLines={1} className="shrink" style={{ lineHeight: 20 }}>
             {analysis.company}

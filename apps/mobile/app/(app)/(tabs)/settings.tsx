@@ -88,7 +88,7 @@ export default function SettingsTab() {
             </ListGroup>
           </View>
 
-          <View className="mt-4">
+          <View className="mt-6">
             <ListGroup>
               <ListRow
                 first
@@ -106,13 +106,13 @@ export default function SettingsTab() {
             </ListGroup>
           </View>
 
-          <View className="mt-4">
+          <View className="mt-6">
             <ListGroup>
               <ListRow first danger icon={SignOutIcon} label="Sign out" onPress={() => router.push("/sign-out")} />
             </ListGroup>
           </View>
 
-          <View className="mt-4">
+          <View className="mt-6">
             <ListGroup>
               <ListRow first danger icon={TrashIcon} label="Delete account" onPress={() => router.push("/settings/delete-account")} />
             </ListGroup>

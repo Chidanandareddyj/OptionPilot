@@ -65,7 +65,7 @@ export default function StrategyDetail({ strategy, metrics: estimate }: { strate
   ];
 
   return (
-    <Card className="@container gap-4 p-6">
+    <Card className="@container min-w-0 gap-4 p-4 lg:p-6">
       <div className="flex flex-col gap-2 @3xl:flex-row @3xl:items-start @3xl:gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="text-3xl font-semibold tracking-tight">{name}</h2>
@@ -82,16 +82,16 @@ export default function StrategyDetail({ strategy, metrics: estimate }: { strate
 
       {estimate && <LikelyOutcomes metrics={estimate} />}
 
-      <Tabs value={tab} onValueChange={setTab} className="gap-4">
+      <Tabs value={tab} onValueChange={setTab} className="min-w-0 gap-4">
         <div className="flex flex-wrap items-center gap-4">
-          <TabsList className="h-10 p-1">
-            <TabsTrigger value="payoff" className="px-3">
+          <TabsList className="h-10 max-w-full p-1">
+            <TabsTrigger value="payoff" className="px-2 sm:px-3">
               Payoff
             </TabsTrigger>
-            <TabsTrigger value="table" className="gap-2 px-3">
+            <TabsTrigger value="table" className="gap-1 px-2 sm:gap-2 sm:px-3">
               Payoff table <span className="num text-xs text-muted-foreground">{payoffTable.length}</span>
             </TabsTrigger>
-            <TabsTrigger value="legs" className="gap-2 px-3">
+            <TabsTrigger value="legs" className="gap-1 px-2 sm:gap-2 sm:px-3">
               Legs <span className="num text-xs text-muted-foreground">{legs.length}</span>
             </TabsTrigger>
           </TabsList>
@@ -100,7 +100,7 @@ export default function StrategyDetail({ strategy, metrics: estimate }: { strate
           </span>
         </div>
 
-        <TabsContent value="payoff" className="rounded-xl bg-background p-4">
+        <TabsContent value="payoff" className="rounded-xl bg-background p-4 ring-1 ring-border">
           {points.length > 1 ? (
             <PayoffChart
               points={points}
@@ -125,7 +125,7 @@ export default function StrategyDetail({ strategy, metrics: estimate }: { strate
           )}
         </TabsContent>
 
-        <TabsContent value="table" className="rounded-xl bg-background p-2">
+        <TabsContent value="table" className="overflow-hidden rounded-xl bg-background ring-1 ring-border">
           <div className="max-h-[480px] overflow-auto">
             <Table>
               <TableHeader className="sticky top-0 z-10 bg-background">
@@ -159,7 +159,7 @@ export default function StrategyDetail({ strategy, metrics: estimate }: { strate
           </div>
         </TabsContent>
 
-        <TabsContent value="legs" className="rounded-xl bg-background p-2">
+        <TabsContent value="legs" className="overflow-hidden rounded-xl bg-background ring-1 ring-border">
           <Table>
             <TableHeader>
               <TableRow>

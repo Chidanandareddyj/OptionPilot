@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { Button, Text } from "@/components/ui";
+import { Card, Button, Text } from "@/components/ui";
 
 type FieldCardProps = {
   title: string;
@@ -29,7 +29,7 @@ export function FieldCard({
   plain = false,
 }: FieldCardProps) {
   return (
-    <View className="overflow-hidden rounded-2xl border border-border bg-card">
+    <Card className="overflow-hidden">
       <View className={plain ? "gap-4 p-4 pb-3" : "gap-4 p-4 pb-5"}>
         <View className={plain ? "gap-0" : "gap-1"}>
           <Text size="lg" weight="semibold">
@@ -47,6 +47,6 @@ export function FieldCard({
         </Text>
         <Button label={saveLabel} accessibilityLabel={`${saveLabel} ${title.toLowerCase()}`} variant="primary" size="sm" loading={saving} onPress={onSave} />
       </View>
-    </View>
+    </Card>
   );
 }

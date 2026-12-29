@@ -82,7 +82,7 @@ export function MobileStrategyCard({
       </div>
 
       {/* Metrics Row (High Data-Ink Ratio, Accessible Colors) */}
-      <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/60 p-2.5">
+      <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/60 p-3">
         <div className="flex flex-col">
           <span className="text-[11px] text-muted-foreground uppercase tracking-wide">
             Max Profit
@@ -112,7 +112,7 @@ export function MobileStrategyCard({
       </div>
 
       {/* Footer info: Outlay & Tap Hint */}
-      <div className="flex items-center justify-between pt-0.5 text-xs text-muted-foreground">
+      <div className="flex items-center justify-between gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
         <span className="truncate">
           {costOrCredit.label}:{" "}
           <strong className="num font-medium text-foreground">

@@ -69,7 +69,7 @@ function Tip({ active, payload }: { active?: boolean; payload?: { payload: Payof
   if (!active || !payload?.length) return null;
   const { price: x, pnl } = payload[0].payload;
   return (
-    <div className="rounded-lg bg-popover px-3 py-2 text-xs ring-1 ring-foreground/15">
+    <div className="rounded-lg bg-popover px-3 py-2 text-xs ring-1 ring-border">
       <div className="text-muted-foreground">At {price(x)} expiry</div>
       <div className={cn("num text-sm font-medium", pnl > 0 ? "text-profit" : pnl < 0 ? "text-loss" : "text-foreground")}>
         {signedInr(pnl)} P&amp;L

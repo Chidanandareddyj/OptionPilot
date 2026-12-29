@@ -164,8 +164,8 @@ export function SymbolSearch({
       )}
 
       {open && (
-        <div className="absolute top-full left-0 z-50 mt-2 w-full min-w-72 overflow-hidden rounded-lg bg-popover text-popover-foreground ring-1 ring-foreground/10">
-          <div className="flex items-center justify-between px-3 pt-3 pb-2 text-xs text-muted-foreground">
+        <div className="absolute top-full left-0 z-50 mt-2 w-full overflow-hidden rounded-lg bg-popover text-popover-foreground ring-1 ring-border">
+          <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2 text-xs text-muted-foreground">
             <span>{isQueryEmpty ? "Popular F&O stocks" : "Matching derivatives"}</span>
             <span className="num">
               {suggestions.length} {suggestions.length === 1 ? "result" : "results"}
@@ -173,7 +173,7 @@ export function SymbolSearch({
           </div>
 
           {suggestions.length > 0 ? (
-            <ul id="fo-symbol-suggestions" role="listbox" className="flex max-h-72 flex-col gap-1 overflow-y-auto p-1 pt-0">
+            <ul id="fo-symbol-suggestions" role="listbox" className="flex max-h-72 flex-col gap-1 overflow-y-auto p-1">
               {suggestions.map((s, i) => (
                 <li
                   key={s.symbol}
@@ -198,7 +198,7 @@ export function SymbolSearch({
               ))}
             </ul>
           ) : (
-            <div className="flex flex-col gap-1 px-3 pb-3 text-sm text-muted-foreground">
+            <div className="flex flex-col gap-1 p-3 text-sm text-muted-foreground">
               <p>
                 No predefined match for &ldquo;<span className="text-foreground">{value}</span>&rdquo;.
               </p>

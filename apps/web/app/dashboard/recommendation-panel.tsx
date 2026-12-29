@@ -2,7 +2,7 @@
 
 import { ArrowRightIcon, CheckIcon, SparkleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -106,8 +106,6 @@ function RecommendationPane({
   pending,
   disabled,
   emptyHint,
-  leading,
-  trailing,
   onPending,
   onDecision,
   onSelect,
@@ -124,8 +122,6 @@ function RecommendationPane({
   pending: boolean;
   disabled: boolean;
   emptyHint?: string;
-  leading?: ReactNode;
-  trailing?: ReactNode;
   onPending: (pending: boolean) => void;
   onDecision: (d: Decision) => void;
   onSelect: (key: string) => void;
@@ -164,7 +160,7 @@ function RecommendationPane({
   const best = decision?.best && decision.strategies.find((s) => s.key === decision.best!.key);
 
   return (
-    <div className={cn("flex flex-col gap-4", compact && "rounded-xl bg-background p-4")}>
+    <div className={cn("flex flex-col gap-4", compact && "rounded-xl bg-background p-4 ring-1 ring-border")}>
       {compact && (
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-base font-semibold">{titleCase(view)}</h3>
@@ -182,7 +178,6 @@ function RecommendationPane({
         }}
         className="flex flex-wrap items-center gap-4"
       >
-        {leading}
         <ViewSelect value={view} onChange={onViewChange} />
         {showMaxLoss && <MaxLossInput value={maxLoss} onChange={onMaxLossChange} />}
         <Button
@@ -195,7 +190,6 @@ function RecommendationPane({
           {pending ? <Spinner /> : <SparkleIcon />}
           {pending ? "Checking…" : decision ? "Check again" : "Find best fit"}
         </Button>
-        {trailing}
       </form>
 
       {warning && (
@@ -381,28 +375,27 @@ export default function RecommendationPanel({
 
   const title = <h2 className="text-base font-semibold">Which strategy fits?</h2>;
   const compareSwitch = (
-    <label className="flex items-center gap-2 text-sm text-muted-foreground lg:ml-auto">
+    <label className="flex items-center gap-2 text-sm text-muted-foreground">
       Compare views
       <Switch checked={compareMode} onCheckedChange={onCompareMode} />
     </label>
   );
 
   return (
-    <Card size="sm" className="gap-4 px-4 py-3">
+    <Card size="sm" className="gap-4 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {title}
+        {compareSwitch}
+      </div>
       {compareMode ? (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-4">
-              {title}
-              <MaxLossInput value={maxLoss} onChange={setMaxLoss} />
-            </div>
-            {compareSwitch}
-          </div>
+          <MaxLossInput value={maxLoss} onChange={setMaxLoss} />
 
           {/* Mobile Phone Segmented Toggle between Left & Right Panes */}
-          <div className="flex w-full rounded-lg bg-muted p-1 gap-1 md:hidden">
+          <div className="flex w-full gap-1 rounded-lg bg-muted p-1 md:hidden">
             <button
               type="button"
+              aria-pressed={mobileActivePane === "left"}
               onClick={() => setMobileActivePane("left")}
               className={cn(
                 "flex-1 rounded-md py-1.5 text-xs font-semibold transition-colors",
@@ -415,6 +408,7 @@ export default function RecommendationPanel({
             </button>
             <button
               type="button"
+              aria-pressed={mobileActivePane === "right"}
               onClick={() => setMobileActivePane("right")}
               className={cn(
                 "flex-1 rounded-md py-1.5 text-xs font-semibold transition-colors",
@@ -479,8 +473,6 @@ export default function RecommendationPanel({
           compact={false}
           pending={pending === "single"}
           disabled={pending !== null && pending !== "single"}
-          leading={title}
-          trailing={compareSwitch}
           onPending={(on) => setPending(on ? "single" : null)}
           onDecision={onSingle}
           onSelect={(key) => onSelect(key)}
