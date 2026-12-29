@@ -1,4 +1,4 @@
-import { BadRequestError, STRATEGY_DEFINITIONS, parseDecideInput, price, signedInr, type Category, type Decision } from "@optionpilot/shared";
+import { BadRequestError, NEGATIVE_EXPECTED_NOTE, STRATEGY_DEFINITIONS, parseDecideInput, price, signedInr, type Category, type Decision } from "@optionpilot/shared";
 import { ApiError } from "@/lib/api/client";
 import { SignedOutError } from "@/lib/auth/errors";
 import { VIEW_LABEL } from "./model";
@@ -51,6 +51,7 @@ export function decideErrorMessage(error: unknown): string {
 }
 
 const pct = (value: number | null | undefined) => (value == null ? "—" : `${(value * 100).toFixed(1)}%`);
+const chanceOf = (pop: number | undefined) => (pop === undefined ? "—" : `${Math.round(pop * 100)}%`);
 export const nameOf = (key: string) => STRATEGY_DEFINITIONS[key]?.name ?? key;
 
 /** "Neutral view · max loss ₹20,000 per trade". */
@@ -58,7 +59,7 @@ export function decisionSubtitle(decision: Decision): string {
   return `${VIEW_LABEL[decision.view]} view · max loss ₹${price(decision.max_loss_budget, 0)} per trade`;
 }
 
-/** The small labelled values under the title: ATM IV, 30d RV, IV/RV, lot, days to expiry, view, model. */
+/** The small labelled values under the title: ATM IV, 30d RV, IV/RV, lot, days to expiry, view. */
 export function contextBadges(decision: Decision): { label: string; value: string }[] {
   return [
     { label: "ATM IV", value: pct(decision.atm_iv) },
@@ -67,18 +68,20 @@ export function contextBadges(decision: Decision): { label: string; value: strin
     { label: "Lot", value: String(decision.lot_size) },
     { label: "DTE", value: String(decision.days_to_expiry) },
     { label: "View", value: VIEW_LABEL[decision.view] },
-    { label: "Model", value: decision.llm === "ok" ? "Perplexity" : "unavailable (quant only)" },
   ];
 }
 
 export type BestPick = {
   key: string;
   name: string;
-  /** "Recommended · top quant score" or "Recommended · model pick". */
+  /** "Best fit for your view and budget", or "Saved recommendation" for one made with the retired score. */
   caption: string;
-  score: string;
-  /** POP, EV, max loss, max profit and lot size, as the card prints them. */
+  /** Chance of profit after charges, like "34%". */
+  chance: string;
+  /** EV, max loss, max profit and lot size, as the card prints them. */
   figures: { label: string; value: string; tone?: "profit" | "loss" }[];
+  /** Said when the average outcome is a loss. */
+  note: string | null;
 };
 
 /** The recommended strategy's card, or null when none is viable. */
@@ -89,30 +92,30 @@ export function bestPick(decision: Decision): BestPick | null {
   return {
     key: best.key,
     name: nameOf(best.key),
-    caption: `Recommended · ${decision.best.source === "llm" ? "model pick" : "top quant score"}`,
-    score: best.score.toFixed(0),
+    caption: decision.method ? "Best fit for your view and budget" : "Saved recommendation",
+    chance: chanceOf(best.metrics?.pop),
+    note: decision.method && m && m.ev_per_lot < 0 ? NEGATIVE_EXPECTED_NOTE : null,
     figures: m
       ? [
-          { label: "POP", value: pct(m.pop) },
-          { label: "EV", value: signedInr(m.ev_per_lot, 2) },
+          { label: "Average expected", value: signedInr(m.ev_per_lot, 2) },
           { label: "Max loss", value: m.max_loss_per_lot == null ? "Unlimited" : signedInr(-Math.abs(m.max_loss_per_lot), 2), tone: "loss" },
-          { label: "Max profit", value: m.max_profit_per_lot == null ? "Unlimited" : signedInr(m.max_profit_per_lot, 2), tone: "profit" },
+          { label: "Max profit", value: m.max_profit_per_lot == null || best.key === "long_put" ? "No fixed cap" : signedInr(m.max_profit_per_lot, 2), tone: "profit" },
           { label: "Lot size", value: String(m.lot_size) },
         ]
       : [],
   };
 }
 
-export type RankedRow = { key: string; position: string; name: string; viable: boolean; score: number; reasons: string[] };
+export type RankedRow = { key: string; position: string; name: string; viable: boolean; chance: string; reasons: string[] };
 
-/** The website's top three, in its order: viable first, then by score. */
+/** The website's top three, in its order: those that pass every check first. */
 export function rankedRows(decision: Decision): RankedRow[] {
   return decision.strategies.slice(0, RANKED_SHOWN).map((s, i) => ({
     key: s.key,
     position: String(i + 1).padStart(2, "0"),
     name: nameOf(s.key),
     viable: s.viable,
-    score: s.score,
+    chance: chanceOf(s.metrics?.pop),
     reasons: s.reasons,
   }));
 }

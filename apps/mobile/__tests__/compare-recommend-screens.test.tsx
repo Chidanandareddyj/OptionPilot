@@ -39,7 +39,7 @@ describe("Compare all (25 to 28)", () => {
   it("lists every strategy in catalogue order before anything is scored", async () => {
     useApi({ "GET /api/analyses/an-1": DETAIL });
     await renderApp(<CompareScreen />);
-    expect(await screen.findByRole("header", { name: /Compare all\s*12 strategies/ })).toBeOnTheScreen();
+    expect(await screen.findByRole("header", { name: /Compare all\s*15 strategies/ })).toBeOnTheScreen();
     expect(screen.getByText(/In catalogue order\./)).toBeOnTheScreen();
     expect(rowNames()).toEqual(Object.keys(STRATEGY_DEFINITIONS).map(nameOf));
   });
@@ -48,7 +48,7 @@ describe("Compare all (25 to 28)", () => {
     const decision = decide("bearish");
     useApi({ "GET /api/analyses/an-1": withDecision(decision) });
     await renderApp(<CompareScreen />);
-    expect(await screen.findByText(/Ranked by recommendation score\./)).toBeOnTheScreen();
+    expect(await screen.findByText(/Strategies that pass your checks come first\./)).toBeOnTheScreen();
     expect(rowNames()).toEqual(decision.strategies.map((s) => nameOf(s.key)));
   });
 
@@ -75,7 +75,7 @@ describe("Compare all (25 to 28)", () => {
     expect(screen.getByText("No strategies match")).toBeOnTheScreen();
     expect(screen.getByText(/Nothing matches “zzz”/)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole("button", { name: "Clear search" }));
-    expect(rowNames()).toHaveLength(12);
+    expect(rowNames()).toHaveLength(15);
   });
 
   it("loads a row's payoff on the analysis it came from", async () => {
@@ -239,6 +239,13 @@ describe("Recommendation (33, 35)", () => {
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/analysis/[id]/recommend", params: { id: "an-1", from: "result" } });
   });
 
+  it.each([["neutral", 1], ["bullish", 0]] as const)("warns about past losses only for a neutral view: %s", async (view, count) => {
+    useApi({ "GET /api/analyses/an-1": withDecision(decide(view)) });
+    await renderApp(<RecommendationScreen />);
+    await screen.findByText(new RegExp(`^${view} view`, "i"));
+    expect(screen.queryAllByText(/^Neutral trades lost money on average/)).toHaveLength(count);
+  });
+
   it("shows the pick, the three best and what the model said", async () => {
     const decision: Decision = { ...decide("neutral"), summary: "# Why this fits\n- Cheap to hold" };
     useApi({ "GET /api/analyses/an-1": withDecision(decision) });
@@ -246,10 +253,10 @@ describe("Recommendation (33, 35)", () => {
 
     expect(await screen.findByText("Neutral view · max loss ₹20,000 per trade")).toBeOnTheScreen();
     expect(screen.getByRole("header", { name: nameOf(decision.best!.key) })).toBeOnTheScreen();
-    expect(screen.getByText("Recommended · top quant score")).toBeOnTheScreen();
+    expect(screen.getByText("Best fit for your view and budget")).toBeOnTheScreen();
     expect(screen.getByText("Why this fits")).toBeOnTheScreen();
     expect(screen.getByText("Cheap to hold")).toBeOnTheScreen();
-    const ranked = screen.getAllByRole("button", { name: /^\d\d .*score \d+$/ });
+    const ranked = screen.getAllByRole("button", { name: /^\d\d .*chance of profit$/ });
     expect(ranked).toHaveLength(3);
     expect(ranked.map((row) => row.props.accessibilityLabel.split(",")[0])).toEqual(
       decision.strategies.slice(0, 3).map((s, i) => `0${i + 1} ${nameOf(s.key)}`),
@@ -260,7 +267,7 @@ describe("Recommendation (33, 35)", () => {
     const decision = decide("bullish");
     useApi({ "GET /api/analyses/an-1": withDecision(decision) });
     await renderApp(<RecommendationScreen />);
-    const second = await screen.findByRole("button", { name: /^02 .*score/ });
+    const second = await screen.findByRole("button", { name: /^02 .*chance of profit/ });
     await fireEvent.press(second);
     expect(screen.getAllByRole("button", { name: `Show payoff for ${nameOf(decision.strategies[1].key)}` })).toHaveLength(1);
     await fireEvent.press(screen.getByRole("button", { name: `Show payoff for ${nameOf(decision.strategies[1].key)}` }));
@@ -286,9 +293,9 @@ describe("Recommendation (33, 35)", () => {
   it("says so when no strategy fits the budget, and offers to change it", async () => {
     useApi({ "GET /api/analyses/an-1": withDecision(decide("bullish", 1)) });
     await renderApp(<RecommendationScreen />);
-    expect(await screen.findByText(/No strategy is viable for this view and loss budget/)).toBeOnTheScreen();
-    expect(screen.queryByText(/^Recommended/)).not.toBeOnTheScreen();
-    expect(screen.getAllByText("Not viable").length).toBeGreaterThan(0);
+    expect(await screen.findByText(/No strategy fits this view with a capped loss inside your budget/)).toBeOnTheScreen();
+    expect(screen.queryByText(/^Best fit/)).not.toBeOnTheScreen();
+    expect(screen.getAllByText("Does not pass").length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByRole("button", { name: "Change loss budget" }));
     expect(mockRouter.push).toHaveBeenCalledWith({ pathname: "/analysis/[id]/recommend", params: { id: "an-1", from: "result" } });
   });

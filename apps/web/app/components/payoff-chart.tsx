@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Area, CartesianGrid, ComposedChart, Line, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts";
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceDot, ReferenceLine, XAxis, YAxis } from "recharts";
 import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
 import { cn } from "@/lib/utils";
 import {
@@ -37,6 +37,8 @@ export type PayoffChartProps = {
   strikes?: StrikeMarker[];
   maxProfit?: ChartLimit;
   maxLoss?: ChartLimit;
+  /** Low, middle and high expiry prices. Shades low to high and marks the P&L at each. */
+  likely?: { low: number; middle: number; high: number };
   height?: number;
   /** Schematic mode: shape and labels only, no figures or tooltip. */
   illustrative?: boolean;
@@ -164,6 +166,7 @@ export function PayoffChart({
   strikes = [],
   maxProfit,
   maxLoss,
+  likely,
   height = 360,
   illustrative = false,
   className,
@@ -203,9 +206,12 @@ export function PayoffChart({
   };
   const showSpot = spot !== undefined && spot >= xmin && spot <= xmax;
 
+  const range = likely && likely.high > xmin && likely.low < xmax ? { from: Math.max(likely.low, xmin), to: Math.min(likely.high, xmax) } : null;
+  const likelyPrices = likely ? [likely.low, likely.middle, likely.high].filter((v) => v >= xmin && v <= xmax) : [];
+
   const summary = illustrative
     ? "Illustrative payoff diagram"
-    : `Expiry payoff from ${price(xmin)} to ${price(xmax)}. ${limitText("profit", maxProfit ?? hi, false)}. ${limitText("loss", maxLoss ?? lo, false)}.`;
+    : `Expiry payoff from ${price(xmin)} to ${price(xmax)}. ${limitText("profit", maxProfit ?? hi, false)}. ${limitText("loss", maxLoss ?? lo, false)}.${likely ? ` Likely range ${price(likely.low)} to ${price(likely.high)}.` : ""}`;
 
   return (
     <div ref={ref} className="w-full min-w-0">
@@ -217,6 +223,7 @@ export function PayoffChart({
         style={{ height }}
       >
         <ComposedChart data={data} margin={MARGIN}>
+          {range && <ReferenceArea x1={range.from} x2={range.to} fill="var(--primary)" fillOpacity={0.1} stroke="none" />}
           <CartesianGrid vertical={false} stroke="var(--border)" />
           <XAxis
             type="number"
@@ -305,6 +312,9 @@ export function PayoffChart({
             isAnimationActive={false}
             activeDot={illustrative ? false : { r: 5, fill: "var(--primary)", stroke: "var(--card)", strokeWidth: 2 }}
           />
+          {likelyPrices.map((v) => (
+            <ReferenceDot key={`likely-${v}`} x={v} y={pnlAt(points, v)} r={4} fill="var(--primary)" stroke="var(--card)" strokeWidth={2} />
+          ))}
           {visibleStrikes.map((s) => (
             <ReferenceDot key={s.price} x={s.price} y={pnlAt(points, s.price)} r={5} fill="var(--card)" stroke="var(--foreground)" strokeWidth={2} />
           ))}

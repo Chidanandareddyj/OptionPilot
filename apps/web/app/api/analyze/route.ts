@@ -10,13 +10,14 @@ import { calculateCallButterfly } from "@optionpilot/shared";
 import { calculatePutButterfly } from "@optionpilot/shared";
 import { calculateCallCondor } from "@optionpilot/shared";
 import { calculatePutCondor } from "@optionpilot/shared";
+import { calculateIronCondor } from "@optionpilot/shared";
 import { calculateBearCallSpread } from "@optionpilot/shared";
 import { calculateBearPutSpread } from "@optionpilot/shared";
 import { calculateLongStrangle } from "@optionpilot/shared";
 import { calculateShortStraddle } from "@optionpilot/shared";
 import { calculateShortStrangle } from "@optionpilot/shared";
 
-import { parseCompany, toAnalysisRow, UnauthorizedError } from "@optionpilot/shared";
+import { estimateStrategies, marketMove, parseCompany, toAnalysisRow, UnauthorizedError, withSingleLegs } from "@optionpilot/shared";
 import { getRequestUserId } from "@/lib/auth/request-user";
 import { prisma } from "@/lib/db";
 import type { Prisma } from "@/generated/prisma/client";
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = {
+    const result = withSingleLegs({
       underlying_key,
       company_name: instruments[0]?.name,
       expiry_date,
@@ -77,12 +78,13 @@ export async function POST(request: Request) {
       put_butterfly: safeCalculate("put_butterfly", () => calculatePutButterfly(options, 10)),
       call_condor: safeCalculate("call_condor", () => calculateCallCondor(options, 10)),
       put_condor: safeCalculate("put_condor", () => calculatePutCondor(options, 10)),
+      iron_condor: safeCalculate("iron_condor", () => calculateIronCondor(options, marketMove(options, expiry_date).sd)),
       bear_call_spread: safeCalculate("bear_call_spread", () => calculateBearCallSpread(options, 10)),
       bear_put_spread: safeCalculate("bear_put_spread", () => calculateBearPutSpread(options, 10)),
       long_strangle: safeCalculate("long_strangle", () => calculateLongStrangle(options, 10)),
       short_straddle: safeCalculate("short_straddle", () => calculateShortStraddle(options, 10)),
       short_strangle: safeCalculate("short_strangle", () => calculateShortStrangle(options, 10)),
-    };
+    });
 
     const payoffTable =
       result.long_straddle?.payoff_table ??
@@ -93,6 +95,7 @@ export async function POST(request: Request) {
 
     const payload = {
       ...result,
+      estimates: safeCalculate("estimates", () => estimateStrategies({ result, chain: options, lotSize: lot_size })),
       options: payoffTable,
     };
 

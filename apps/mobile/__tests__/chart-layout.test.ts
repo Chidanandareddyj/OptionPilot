@@ -1,4 +1,5 @@
 import { payoffPoints, strikeMarkers } from "@optionpilot/shared";
+import { strategyChart } from "@/lib/chart/input";
 import { chartWindow, strategiesOf } from "@/lib/analysis/model";
 import {
   breakevenLabelVisible,
@@ -61,6 +62,34 @@ describe("strikeLines", () => {
     expect(strikeLines("Sell 2× 1,200 CE")).toEqual(["Sell 2×", "1,200 CE"]);
     expect(strikeLines("Buy 1,190 CE + PE")).toEqual(["Buy", "1,190 CE + PE"]);
     expect(strikeLines("1,200 Sell CE, Buy PE")).toEqual(["1,200 Sell CE, Buy PE"]);
+  });
+});
+
+describe("the likely range", () => {
+  it("is shaded inside the window, with its three prices on the curve", () => {
+    const layout = layoutChart(build("bull_call_spread", { likely: { low: 1185, middle: 1191, high: 5000 } }));
+    expect(layout.likely!.from).toBeCloseTo(layout.xOf(1185));
+    expect(layout.likely!.to).toBeCloseTo(layout.plot.right);
+    expect(layout.likely!.dots.map((d) => d.x)).toEqual([layout.xOf(1185), layout.xOf(1191)]);
+  });
+
+  it("opens the chart wide enough to show it", () => {
+    const strategy = strategies.find((s) => s.key === "long_straddle")!;
+    const { defaultWindow, bounds } = strategyChart(strategy, SPOT, { low: 1159, middle: 1190, high: 1221 });
+    expect(defaultWindow[0]).toBeLessThan(1159);
+    expect(defaultWindow[1]).toBeGreaterThan(1221);
+    expect(defaultWindow[0]).toBeGreaterThanOrEqual(bounds[0]);
+  });
+
+  it("shortens breakeven labels that would overlap", () => {
+    const { breakevens } = layoutChart(build("long_straddle", { window: [1160, 1220] }));
+    expect(breakevens).toHaveLength(2);
+    const [a, b] = breakevens.map((guide) => guide.rect);
+    expect(a.x + a.width <= b.x || b.x + b.width <= a.x).toBe(true);
+  });
+
+  it("is left out without estimates", () => {
+    expect(layoutChart(build("bull_call_spread")).likely).toBeNull();
   });
 });
 

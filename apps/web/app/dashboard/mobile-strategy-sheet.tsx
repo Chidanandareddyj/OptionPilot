@@ -8,14 +8,16 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import StrategyDetail from "./strategy-detail";
-import type { NormalizedStrategy } from "@optionpilot/shared";
+import type { NormalizedStrategy, StrategyMetrics } from "@optionpilot/shared";
 
 export function MobileStrategySheet({
   strategy,
+  metrics,
   open,
   onOpenChange,
 }: {
   strategy: NormalizedStrategy | null;
+  metrics?: StrategyMetrics | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -40,7 +42,7 @@ export function MobileStrategySheet({
         </SheetHeader>
 
         <div className="px-3 pb-8">
-          <StrategyDetail strategy={strategy} />
+          <StrategyDetail strategy={strategy} metrics={metrics} />
         </div>
       </SheetContent>
     </Sheet>

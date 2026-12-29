@@ -17,7 +17,7 @@ const POINTS: { icon: PhosphorIcon; title: string; body: string }[] = [
   { icon: ShieldCheckIcon, title: "Defined risk", body: "Every structure caps its own downside before you enter it." },
   {
     icon: ChartLineUpIcon,
-    title: "12 strategies",
+    title: "15 strategies",
     body: "Pick a view, up, down, sideways or volatile. OptionPilot builds the legs.",
   },
   {
@@ -47,7 +47,7 @@ export default function OnboardingThree() {
 
       <View className="mt-6 gap-4">
         <GradientText>Start with the worst case</GradientText>
-        <Text tone="muted">Free forever, MIT licensed, 12 strategies on NSE, BSE and F&amp;O.</Text>
+        <Text tone="muted">Free forever, MIT licensed, 15 strategies on NSE, BSE and F&amp;O.</Text>
       </View>
 
       <Card className="mt-6 p-2">

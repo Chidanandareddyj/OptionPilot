@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Spinner } from "@/app/components/spinner";
-import { signedInr, STRATEGY_DEFINITIONS, type Category, type Decision, type Pane } from "@optionpilot/shared";
+import { chance, NEGATIVE_EXPECTED_NOTE, NO_EXPLANATION_NOTE, noPickReason, signedInr, STRATEGY_DEFINITIONS, viewWarning, type Category, type Decision, type Pane } from "@optionpilot/shared";
 import { cn } from "@/lib/utils";
 
 export type { Decision };
@@ -160,6 +160,7 @@ function RecommendationPane({
     }
   }
 
+  const warning = viewWarning(view);
   const best = decision?.best && decision.strategies.find((s) => s.key === decision.best!.key);
 
   return (
@@ -192,10 +193,17 @@ function RecommendationPane({
           className="font-semibold"
         >
           {pending ? <Spinner /> : <SparkleIcon />}
-          {pending ? "Scoring…" : decision ? "Re-score" : "Recommend"}
+          {pending ? "Checking…" : decision ? "Check again" : "Find best fit"}
         </Button>
         {trailing}
       </form>
+
+      {warning && (
+        <Alert>
+          <WarningIcon />
+          <AlertDescription>{warning}</AlertDescription>
+        </Alert>
+      )}
 
       {error && (
         <Alert variant="destructive">
@@ -214,7 +222,6 @@ function RecommendationPane({
               ["Lot", String(decision.lot_size)],
               ["DTE", String(decision.days_to_expiry)],
               ["View", decision.view],
-              ["Model", decision.llm === "ok" ? "Perplexity" : "unavailable (quant only)"],
             ].map(([label, value]) => (
               <Badge key={label} variant="outline" className="h-6 gap-2 rounded-md px-2 font-normal">
                 <span className="text-muted-foreground">{label}</span>
@@ -222,6 +229,13 @@ function RecommendationPane({
               </Badge>
             ))}
           </div>
+
+          {!decision.method && (
+            <Alert>
+              <WarningIcon />
+              <AlertDescription>This was saved with the old 60/40 score. Check again to use the new method.</AlertDescription>
+            </Alert>
+          )}
 
           {best ? (
             <button
@@ -232,43 +246,54 @@ function RecommendationPane({
               <div className="flex items-start justify-between gap-4">
                 <div className="flex flex-col gap-1">
                   <span className="text-xs text-muted-foreground">
-                    Recommended · {decision.best!.source === "llm" ? "model pick" : "top quant score"}
+                    {decision.method ? "Best fit for your view and budget" : "Saved recommendation"}
                   </span>
                   <span className={cn("font-semibold tracking-tight", compact ? "text-xl" : "text-2xl")}>{nameOf(best.key)}</span>
                 </div>
                 <span className="flex flex-col items-end">
-                  <span className={cn("num font-medium text-primary", compact ? "text-2xl" : "text-3xl")}>{best.score.toFixed(0)}</span>
-                  <span className="text-xs text-muted-foreground">score</span>
+                  <span className={cn("num font-medium text-primary", compact ? "text-2xl" : "text-3xl")}>
+                    {best.metrics ? chance(best.metrics.pop) : "—"}
+                  </span>
+                  <span className="text-xs text-muted-foreground">chance of profit</span>
                 </span>
               </div>
               {best.metrics && (
                 <dl className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
                   <div className="flex gap-1">
-                    <dt className="text-muted-foreground">POP</dt>
-                    <dd className="num">{pct(best.metrics.pop)}</dd>
+                    <dt className="text-muted-foreground">Average expected</dt>
+                    <dd className={cn("num", best.metrics.ev_per_lot < 0 ? "text-loss" : "text-profit")}>{signedInr(best.metrics.ev_per_lot)}</dd>
                   </div>
                   <div className="flex gap-1">
                     <dt className="text-muted-foreground">Max profit</dt>
                     <dd className="num text-profit">
-                      {best.metrics.max_profit_per_lot == null ? "Unlimited" : signedInr(best.metrics.max_profit_per_lot)}
+                      {best.metrics.max_profit_per_lot == null || best.key === "long_put" ? "No fixed cap" : signedInr(best.metrics.max_profit_per_lot)}
                     </dd>
                   </div>
                   <div className="flex gap-1">
                     <dt className="text-muted-foreground">Max loss</dt>
                     <dd className="num text-loss">
-                      {best.metrics.max_loss_per_lot == null ? "Unlimited" : signedInr(best.metrics.max_loss_per_lot)}
+                      {best.metrics.max_loss_per_lot == null ? "Unlimited" : signedInr(-Math.abs(best.metrics.max_loss_per_lot))}
                     </dd>
                   </div>
                 </dl>
               )}
+              {decision.method && best.metrics && best.metrics.ev_per_lot < 0 && (
+                <span className="text-sm text-muted-foreground">
+                  {NEGATIVE_EXPECTED_NOTE}
+                </span>
+              )}
             </button>
           ) : (
             <div className="rounded-lg bg-accent/50 p-4 text-sm text-muted-foreground">
-              No strategy scored as viable under the current criteria.
+              {decision.method ? noPickReason(decision) : "No strategy passed this check."}
             </div>
           )}
 
-          {decision.summary && <Summary text={decision.summary} />}
+          {decision.summary ? (
+            <Summary text={decision.summary} />
+          ) : (
+            <p className="text-sm text-muted-foreground">{NO_EXPLANATION_NOTE}</p>
+          )}
 
           <Accordion type="single" collapsible value={open ?? undefined} onValueChange={setOpen}>
             {decision.strategies.slice(0, 3).map((s, i) => (
@@ -280,12 +305,11 @@ function RecommendationPane({
                   <span className="flex-1 font-medium">{nameOf(s.key)}</span>
                   <Badge variant="outline" className={cn("h-6 rounded-md px-2 font-normal", s.viable ? "text-profit" : "text-loss")}>
                     {s.viable ? <CheckIcon aria-hidden /> : <XIcon aria-hidden />}
-                    <span className="max-sm:sr-only">{s.viable ? "Viable" : "Not viable"}</span>
+                    <span className="max-sm:sr-only">{s.viable ? "Passes checks" : "Does not pass"}</span>
                   </Badge>
-                  <span aria-hidden className={cn("h-1 w-24 overflow-hidden rounded-full bg-accent", compact ? "hidden xl:block" : "max-sm:hidden")}>
-                    <span className="block h-full bg-primary" style={{ width: `${s.score}%` }} />
+                  <span className="num w-10 text-right" title="Chance of profit">
+                    {s.metrics ? chance(s.metrics.pop) : "—"}
                   </span>
-                  <span className="num w-8 text-right">{s.score.toFixed(0)}</span>
                 </AccordionTrigger>
                 <AccordionContent className="flex flex-col items-start gap-2 pl-9">
                   <ul className="list-disc pl-4 text-muted-foreground">
@@ -417,7 +441,7 @@ export default function RecommendationPanel({
                 pane="left"
                 pending={pending === "left"}
                 disabled={pending !== null && pending !== "left"}
-                emptyHint="Score this view to compare."
+                emptyHint="Check this view to compare."
                 onPending={(on) => setPending(on ? "left" : null)}
                 onDecision={(d) => onPane("left", d)}
                 onSelect={(key) => onSelect(key, "left")}
@@ -435,7 +459,7 @@ export default function RecommendationPanel({
                 pane="right"
                 pending={pending === "right"}
                 disabled={pending !== null && pending !== "right"}
-                emptyHint="Score this view to compare."
+                emptyHint="Check this view to compare."
                 onPending={(on) => setPending(on ? "right" : null)}
                 onDecision={(d) => onPane("right", d)}
                 onSelect={(key) => onSelect(key, "right")}

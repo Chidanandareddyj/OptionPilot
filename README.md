@@ -37,7 +37,7 @@ OptionPilot is an options strategy analysis platform for Indian markets. It comb
 
 ## What it does
 
-- 📊 Looks up underlyings and option chains, then calculates payoff tables for 12 options strategies.
+- 📊 Looks up underlyings and option chains, then calculates payoff tables for 15 options strategies, from a single call or put to condors.
 - 💾 Lets signed-in users save analyses, compare strategies, and request a risk-budget-aware ranking.
 - 📈 Provides a derivatives board with live prices through a separate market-data relay.
 - 🕘 Supports analysis history, account settings, and opt-in push alerts.
@@ -59,7 +59,7 @@ flowchart LR
     Auth["Neon Auth"]
     DB["Neon Postgres<br/>Prisma"]
     REST["Upstox REST API"]
-    Model["OpenRouter<br/>Perplexity (optional)"]
+    Model["Groq<br/>Qwen explanations (optional)"]
     Relay["Node.js market-data relay<br/>SSE"]
     Feed["Upstox market-data<br/>WebSocket"]
     Push["Expo Push Service<br/>(optional)"]
@@ -72,7 +72,7 @@ flowchart LR
   API <-->|session and auth proxy| Auth
   API -->|Prisma queries| DB
   API -->|instruments, chains, quotes| REST
-  API -. optional ranking input .-> Model
+  API -. explains the result .-> Model
   API -->|mints 60-second HMAC token| Web
   API -->|mints 60-second HMAC token| Mobile
   Web -->|SSE connection with token| Relay
@@ -87,7 +87,7 @@ flowchart LR
 
 1. A client sends an authenticated request to the Next.js API.
 2. For an analysis, the API resolves the underlying and expiry, fetches the option chain from Upstox, calculates strategy payoffs using the shared package, and saves the result in Postgres.
-3. The recommendation endpoint scores strategies against a market view and loss budget. If `OPENROUTER_API_KEY` is configured, it can also use Perplexity (`perplexity/pplx-decider-v1.3:free`); unavailable model results fall back to quantitative scoring.
+3. The recommendation endpoint keeps strategies that fit the market view, cap the loss within the budget and are liquid enough, then orders them by expected P/L after charges relative to maximum loss. A language model may explain the result but does not affect the order. [Historical check](apps/ml/REPLAY.md).
 4. For the live board, the API returns a short-lived signed relay token. The client uses it to open an SSE stream; the relay maintains the upstream Upstox WebSocket feed and sends price updates to connected clients.
 
 The relay is only needed for live streaming. Analysis, saved history, and recommendations use the web API and its configured services.
@@ -102,7 +102,7 @@ The relay is only needed for live streaming. Analysis, saved history, and recomm
 | Data and identity | Neon Postgres, Prisma, Neon Auth |
 | Market data | Upstox REST and WebSocket APIs |
 | Live relay | Node.js, WebSocket, Server-Sent Events (SSE) |
-| Optional recommendation input | OpenRouter Perplexity (`pplx-decider-v1.3`) |
+| Optional explanations | Groq (`qwen/qwen3.8-27b`) |
 
 ## Repository layout
 
@@ -150,8 +150,8 @@ UPSTOX_API_KEY="your-upstox-api-token"
 RELAY_SECRET="replace-with-a-long-random-secret"
 NEXT_PUBLIC_RELAY_URL="http://localhost:8787"
 
-# Optional AI-assisted ranking. Quantitative ranking works without this.
-OPENROUTER_API_KEY="your-openrouter-api-key"
+# Optional AI explanations of a recommendation. The recommendation works without this.
+GROQ_API_KEY="your-groq-api-key"
 
 # Optional scheduled push alerts.
 CRON_SECRET="your-cron-secret"
@@ -211,8 +211,8 @@ For a deployed relay, set `NEXT_PUBLIC_RELAY_URL` in the web app to its public H
 | `NEON_AUTH_BASE_URL` | Web | Neon Auth project URL. |
 | `NEON_AUTH_COOKIE_SECRET` | Web | Signs the web auth session cookies; use a random secret of at least 32 characters. |
 | `NEON_AUTH_JWKS_URL` | Web | JWKS endpoint used to validate mobile bearer tokens. |
+| `GROQ_API_KEY` | Web (optional) | Enables written explanations of a recommendation. |
 | `UPSTOX_API_KEY` | Web | Upstox REST API access for option chains, quotes, and related market data. |
-| `OPENROUTER_API_KEY` | Web (optional) | Enables the optional Perplexity input to strategy ranking. |
 | `RELAY_SECRET` | Web and relay | Shared secret for short-lived signed live-feed tokens. |
 | `NEXT_PUBLIC_RELAY_URL` | Web | Public base URL returned to clients for the live-feed connection. |
 | `UPSTOX_ANALYTICS_TOKEN` | Relay | Upstox market-data WebSocket access token. |

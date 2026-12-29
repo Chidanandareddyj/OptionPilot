@@ -170,7 +170,7 @@ export default function AnalyzePanel({ history, user }: { history: Snapshot[]; u
                 <ChartLineUpIcon />
               </EmptyMedia>
               <EmptyTitle className="text-xl">No option chain loaded</EmptyTitle>
-              <EmptyDescription>Search an index or stock symbol to price all 12 strategies and their payoffs.</EmptyDescription>
+              <EmptyDescription>Search an index or stock symbol to price all 15 strategies and their payoffs.</EmptyDescription>
             </EmptyHeader>
             <EmptyContent className="flex-row flex-wrap justify-center">
               {QUICK.map((sym) => (

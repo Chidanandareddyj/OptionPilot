@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { withSingleLegs } from "./single-legs.ts";
 import { normalizeStrategy, STRATEGY_DEFINITIONS } from "./types.ts";
 
-test("STRATEGY_DEFINITIONS contains all 12 key strategies", () => {
+test("STRATEGY_DEFINITIONS contains all 15 key strategies", () => {
   const expectedKeys = [
+    "long_call",
+    "long_put",
     "bull_call_spread",
     "bull_put_spread",
     "bear_call_spread",
@@ -16,6 +19,7 @@ test("STRATEGY_DEFINITIONS contains all 12 key strategies", () => {
     "put_butterfly",
     "call_condor",
     "put_condor",
+    "iron_condor",
   ];
 
   for (const key of expectedKeys) {
@@ -139,4 +143,21 @@ test("normalizeStrategy scales profit, loss, cost, and payoff table by lot size"
   assert.equal(normalized.costOrCredit.amount, 7680);
   assert.equal(normalized.payoffTable[0].net_pl, -7680);
   assert.equal(normalized.payoffTable[1].net_pl, 8320);
+});
+
+test("buy call and buy put are filled in from a saved straddle", () => {
+  const saved = {
+    long_straddle: {
+      spot_price: 100, strike_price: 100, call_premium: 4, put_premium: 3, call_instrument_key: "C", put_instrument_key: "P",
+      payoff_table: [{ closing_price: 90, call_pl: -4, put_pl: 7, net_pl: 3 }, { closing_price: 110, call_pl: 6, put_pl: -3, net_pl: 3 }],
+    },
+  };
+  const result = withSingleLegs(saved);
+  const call = normalizeStrategy("long_call", result.long_call, 0, 10)!;
+  const put = normalizeStrategy("long_put", result.long_put, 0, 10)!;
+  assert.deepEqual([call.costOrCredit.amount, call.maxLoss, call.maxProfit, call.breakevens], [40, 40, "Unlimited", [104]]);
+  assert.deepEqual([put.costOrCredit.amount, put.maxLoss, put.maxProfit, put.breakevens], [30, 30, null, [97]]);
+  assert.deepEqual(put.payoffTable.map((r) => r.net_pl), [70, -30]);
+  assert.equal(put.legs[0].premium, 3);
+  assert.deepEqual(withSingleLegs({ long_straddle: null }), { long_straddle: null });
 });

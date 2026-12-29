@@ -7,9 +7,9 @@ import { signedInr } from "@optionpilot/shared";
 import { cn } from "@/lib/utils";
 import { payoffPoints } from "@optionpilot/shared";
 import { inr, type NormalizedStrategy } from "@optionpilot/shared";
+import { chance } from "@optionpilot/shared";
 
 export type RankedEntry = {
-  score: number;
   viable: boolean;
   rank: number;
   metrics?: {
@@ -28,7 +28,7 @@ export const STRATEGY_COLUMNS = [
   { label: "Max loss", numeric: true },
   { label: "Breakeven", numeric: true },
   { label: "ROI", numeric: true },
-  { label: "Score", numeric: true },
+  { label: "Chance of profit", numeric: true },
   { label: "Payoff shape" },
 ] as const;
 
@@ -38,10 +38,12 @@ export default function StrategyRow({
   selected,
   decision,
   recommended,
+  pop,
   onSelect,
 }: {
   strategy: NormalizedStrategy;
   index: number;
+  pop?: number;
   selected: boolean;
   decision?: RankedEntry;
   recommended?: boolean;
@@ -82,7 +84,7 @@ export default function StrategyRow({
             {recommended && (
               <Badge className="h-5 rounded px-2">
                 <StarIcon weight="fill" aria-hidden />
-                Recommended
+                Best fit
               </Badge>
             )}
           </span>
@@ -111,14 +113,10 @@ export default function StrategyRow({
       </TableCell>
       <TableCell className="num px-3 text-right text-sm">{roi}</TableCell>
       <TableCell className="num px-3 text-right text-sm">
-        {decision ? (
-          <div className="flex flex-col items-end">
-            <span>{decision.score.toFixed(0)}</span>
-            <span className="font-sans text-xs text-muted-foreground">{decision.viable ? "Viable" : "Not viable"}</span>
-          </div>
-        ) : (
-          <span className="text-muted-foreground">—</span>
-        )}
+        <div className="flex flex-col items-end">
+          <span>{pop === undefined ? "—" : chance(pop)}</span>
+          {decision && <span className="font-sans text-xs text-muted-foreground">{decision.viable ? "Passes checks" : "Does not pass"}</span>}
+        </div>
       </TableCell>
       <TableCell className="px-3">
         <Sparkline points={payoffPoints(payoffTable)} width={72} height={32} />

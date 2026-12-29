@@ -128,7 +128,7 @@ export default function CompareScreen() {
             {`Compare all\n${strategies.length} strategies`}
           </Text>
           <Text size="sm" tone="muted">
-            {saved.single ? "Ranked by recommendation score." : "In catalogue order."} Select a row to load its payoff.
+            {saved.single ? "Strategies that pass your checks come first." : "In catalogue order."} Select a row to load its payoff.
           </Text>
         </View>
         <StrategySearch value={query} onChangeText={setQuery} />

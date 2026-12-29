@@ -1,4 +1,4 @@
-import type { rankDecision } from "./decision";
+import type { recommendStrategies } from "./decision";
 import type { Pane, View } from "./analysis";
 
 export type IndexQuote = {
@@ -54,7 +54,12 @@ export type DecideRequest = {
   pane?: Pane;
 };
 
-export type Decision = ReturnType<typeof rankDecision> & { summary?: string | null };
+type Recommendation = ReturnType<typeof recommendStrategies>;
+
+// Recommendations saved before the 60/40 score was retired lack these fields.
+type AddedLater = "method" | "likely" | "priced_at";
+export type Decision = Omit<Recommendation, AddedLater> &
+  Partial<Pick<Recommendation, AddedLater>> & { summary?: string | null };
 
 export type DecideResponse = Decision;
 

@@ -6,7 +6,7 @@ const summary = (company: string): AnalysisSummary => ({
   id: company,
   company,
   spot: 100,
-  tag: "12 strategies",
+  tag: "15 strategies",
   createdAt: "2026-10-23T16:57:00.000Z",
 });
 

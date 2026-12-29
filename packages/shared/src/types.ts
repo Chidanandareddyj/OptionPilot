@@ -47,6 +47,20 @@ type StrategyDef = {
 };
 
 export const STRATEGY_DEFINITIONS: Record<string, StrategyDef> = {
+  long_call: {
+    name: "Buy Call",
+    category: "bullish",
+    tagline: "Profits if price rises enough to cover the premium",
+    description: "Buy one ATM call. The most you can lose is the premium, and gains grow as price rises.",
+    legs: [["Buy", "strike_price", "call"]],
+  },
+  long_put: {
+    name: "Buy Put",
+    category: "bearish",
+    tagline: "Profits if price falls enough to cover the premium",
+    description: "Buy one ATM put. The most you can lose is the premium, and gains grow as price falls.",
+    legs: [["Buy", "strike_price", "put"]],
+  },
   bull_call_spread: {
     name: "Bull Call Spread",
     category: "bullish",
@@ -102,6 +116,18 @@ export const STRATEGY_DEFINITIONS: Record<string, StrategyDef> = {
     tagline: "Wider profit zone in low volatility",
     description: "Sell an OTM put and an OTM call, giving price more room to move before losses start.",
     legs: [["Sell", "put_strike_price", "put"], ["Sell", "call_strike_price", "call"]],
+  },
+  iron_condor: {
+    name: "Iron Condor",
+    category: "neutral",
+    tagline: "Keeps the premium if price stays in a wide range",
+    description: "Sell an OTM put and an OTM call at about a typical move away, and buy further ones to cap the loss.",
+    legs: [
+      ["Buy", "long_put_strike", "long_put"],
+      ["Sell", "short_put_strike", "short_put"],
+      ["Sell", "short_call_strike", "short_call"],
+      ["Buy", "long_call_strike", "long_call"],
+    ],
   },
   call_butterfly: {
     name: "Call Butterfly",

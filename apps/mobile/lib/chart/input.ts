@@ -12,7 +12,7 @@ export type StrategyChart = {
 };
 
 /** What the payoff chart needs from one strategy of an analysis. */
-export function strategyChart(strategy: NormalizedStrategy, spot: number): StrategyChart {
+export function strategyChart(strategy: NormalizedStrategy, spot: number, likely?: ChartInput["likely"]): StrategyChart {
   const points = payoffPoints(strategy.payoffTable);
   const markers = strikeMarkers(strategy.legs);
   return {
@@ -20,13 +20,16 @@ export function strategyChart(strategy: NormalizedStrategy, spot: number): Strat
     bounds: [points[0]?.price ?? 0, points.at(-1)?.price ?? 1],
     defaultWindow: chartWindow(
       points,
-      markers.map((marker) => marker.price),
+      // The likely prices are marked on the curve, so the chart opens wide enough to show them.
+      [...markers.map((marker) => marker.price), ...(likely ? [likely.low, likely.high] : [])],
+      likely ? 0.15 : undefined,
     ),
     input: {
       points,
       strikes: markers,
       breakevens: strategy.breakevens,
       spot: spot > 0 ? spot : undefined,
+      likely,
       maxProfit: strategy.maxProfit,
       maxLoss: strategy.maxLoss,
     },

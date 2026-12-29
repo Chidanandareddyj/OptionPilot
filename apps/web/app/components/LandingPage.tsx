@@ -18,6 +18,7 @@ import { MarketTicker } from "./market-ticker";
 import { PayoffFigure } from "./payoff-figure";
 import { ScrollReveal } from "./scroll-reveal";
 import { Sparkline } from "./sparkline";
+import { TrackRecord } from "./track-record";
 import { ViewBadge, type MarketView } from "./view-badge";
 
 const GITHUB_URL = "https://github.com/Chidanandareddyj/OptionPilot";
@@ -93,21 +94,21 @@ const STRATEGIES: { name: string; view: MarketView; tag: string; desc: string; s
 const STEPS = [
   { n: "01", title: "Market context", desc: "Pulls the live option chain — implied volatility, open interest, and the underlying's trend and levels." },
   { n: "02", title: "Payoff modeling", desc: "Computes max profit, max loss, breakevens, and probability of profit across the price range at expiry." },
-  { n: "03", title: "LLM reasoning", desc: "A language model weighs the setup against current conditions and your risk profile, in plain English." },
-  { n: "04", title: "Recommendation", desc: "A ranked verdict — enter, adjust, or skip — with the reasoning and the numbers shown side by side." },
+  { n: "03", title: "Your checks", desc: "Keeps strategies that fit your market view, cap the loss within your budget, trade actively enough and are not eaten up by charges." },
+  { n: "04", title: "Best fit, explained", desc: "Shows the closest fit with its chance of profit and P&L after charges, explained in plain English by a language model." },
 ];
 
 const INSIGHTS = [
   { title: "Expected Value (EV)", desc: "Mathematical expectation in rupees for the position, evaluating win/loss probabilities against maximum payoff targets." },
   { title: "Probability of Profit (POP)", desc: "Integrated log-normal probability distribution between calculated breakeven thresholds at expiry." },
-  { title: "IV vs Realized Vol Ratio", desc: "Identifies whether options are overpricing or underpricing recent movement to score net debit versus credit advantage." },
+  { title: "IV vs Realized Vol Ratio", desc: "Identifies whether options are overpricing or underpricing recent movement to show whether buyers or sellers are paying up." },
 ];
 
 const COMMUNITY_FEATURES = [
   "Live NSE & BSE F&O Option Chains",
-  "All 12 Defined-Risk Strategies",
+  "All 15 Strategies, From a Single Call to Condors",
   "Complete Lot Size Payoffs & Breakevens",
-  "AI Strategy Explanations & Quant Scoring",
+  "Chance of Profit After Charges, With AI Explanations",
   "Saved Snapshots & Analysis History",
 ];
 
@@ -125,7 +126,7 @@ const FAQ = [
 ];
 
 const TAGLINE =
-  "Every strategy is drawn, stress tested and scored before you risk a rupee. You see the worst case first, then you decide.";
+  "Every strategy is drawn, stress tested and checked before you risk a rupee. You see the worst case first, then you decide.";
 
 function Section({
   id,
@@ -204,7 +205,7 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
                 Options built to withstand any volatility
               </h1>
               <p className="max-w-[680px] text-lg text-muted-foreground">
-                OptionPilot designs, stress-tests, and scores defined-risk options strategies for NSE &amp; BSE equities and
+                OptionPilot designs, stress-tests, and compares options strategies for NSE &amp; BSE equities and
                 index F&amp;O. No noise, no tip-sheets — just clear payoff diagrams, defined risk, and probabilities you can
                 actually act on.
               </p>
@@ -220,7 +221,7 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
                 </Button>
                 <span className="flex items-center gap-2 text-sm text-muted-foreground">
                   <CheckCircleIcon aria-hidden weight="fill" className="size-5 shrink-0 text-primary" />
-                  Free forever, open source, 12 strategies on NSE, BSE and F&amp;O.
+                  Free forever, open source, 15 strategies on NSE, BSE and F&amp;O.
                 </span>
               </div>
             </div>
@@ -311,8 +312,8 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
         <Section
           id="how-it-works"
           label="How it works"
-          title="Every strategy, scored by an LLM analyst"
-          lead="OptionPilot doesn't just draw payoff curves — it reasons about them. Live market data is combined with a language model that weighs the setup and hands back a recommendation you can read in seconds."
+          title="Every strategy, checked against your view and budget"
+          lead="OptionPilot doesn't just draw payoff curves. It uses live option prices to estimate the chance of profit, checks each strategy against your limits, and explains the closest fit in seconds."
         >
           <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {STEPS.map((st) => (
@@ -326,12 +327,11 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
             ))}
           </ol>
           <Card className="max-w-[760px] gap-4 px-6 py-6">
-            <span className="text-sm text-faint">Sample verdict</span>
+            <span className="text-sm text-faint">Sample explanation, with illustrative numbers</span>
             <blockquote className="text-xl leading-snug font-medium text-balance">
-              &ldquo;Iron Condor on NIFTY, 21-day expiry. IV rank is high and price is range-bound, so premium is rich
-              relative to risk.{" "}
+              &ldquo;A Bull Call Spread fits your bullish view, and its loss is capped at ₹6,200, inside your ₹20,000 budget.{" "}
               <span className="text-muted-foreground">
-                Probability of profit 68%, max loss capped at ₹6,200. Recommendation: enter, size at 2% of capital.&rdquo;
+                It has a 48% chance of profit. After charges it is expected to lose a little on average, so it needs your view to be right.&rdquo;
               </span>
             </blockquote>
             <div className="flex flex-wrap gap-2">
@@ -343,6 +343,15 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
               )}
             </div>
           </Card>
+        </Section>
+
+        <Section
+          id="track-record"
+          label="Tested on past data"
+          title="Can you trust the numbers? Here is what we found."
+          lead="We checked our odds against nearly 12 years of actual expiry prices. The odds were accurate. That does not make every trade a good one."
+        >
+          <TrackRecord />
         </Section>
 
         <Section
@@ -377,7 +386,7 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
                   </span>
                 </div>
                 <CardDescription>
-                  Full access to the strategy terminal, live option chains, and all 12 defined-risk structures.
+                  Full access to the strategy terminal, live option chains, and all 15 strategies.
                 </CardDescription>
               </CardHeader>
               <ul className="flex flex-1 flex-col gap-2 text-sm">

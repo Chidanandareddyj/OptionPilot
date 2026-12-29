@@ -18,8 +18,8 @@ test("analysisTag labels a compare decision", () => {
 });
 
 test("analysisTag falls back when nothing was decided", () => {
-  assert.equal(analysisTag(null), "12 strategies");
-  assert.equal(analysisTag({ view: "bullish" }), "12 strategies");
+  assert.equal(analysisTag(null), "15 strategies");
+  assert.equal(analysisTag({ view: "bullish" }), "15 strategies");
 });
 
 test("analysisSpot reads the stored underlying price", () => {

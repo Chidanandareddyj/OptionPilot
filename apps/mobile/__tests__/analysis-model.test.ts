@@ -48,12 +48,12 @@ describe("analysis header", () => {
 });
 
 describe("strategies", () => {
-  it("builds all twelve from the calculator output", () => {
-    expect(strategies).toHaveLength(12);
+  it("builds all fifteen from the calculator output", () => {
+    expect(strategies).toHaveLength(15);
   });
 
   it("counts strategies by view like the design tiles", () => {
-    expect(strategyCountsByView()).toEqual({ bullish: 2, bearish: 2, neutral: 6, volatile: 2 });
+    expect(strategyCountsByView()).toEqual({ bullish: 3, bearish: 3, neutral: 7, volatile: 2 });
   });
 
   it("opens the saved recommendation, else the first strategy", () => {

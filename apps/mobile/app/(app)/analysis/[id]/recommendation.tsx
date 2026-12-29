@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
-import { initialCompareState } from "@optionpilot/shared";
+import { NO_EXPLANATION_NOTE, initialCompareState, noPickReason } from "@optionpilot/shared";
 import { BottomBar, useActionBarClearance } from "@/components/analysis/ActionBar";
 import { FormAlert } from "@/components/forms/FormAlert";
 import { ArrowsClockwiseIcon, ChartLineUpIcon, SlidersHorizontalIcon, SparkleIcon, WarningIcon } from "@/components/icons";
@@ -10,6 +10,7 @@ import { BestPickCard } from "@/components/recommend/BestPickCard";
 import { ContextBadges } from "@/components/recommend/ContextBadges";
 import { RankedList } from "@/components/recommend/RankedList";
 import { SummaryText } from "@/components/recommend/SummaryText";
+import { ViewWarning } from "@/components/recommend/ViewWarning";
 import { Button, Skeleton, Text } from "@/components/ui";
 import { bestPick, contextBadges, decisionSubtitle, rankedRows } from "@/lib/analysis/recommend";
 import { analysisHeader } from "@/lib/analysis/model";
@@ -87,17 +88,24 @@ export default function RecommendationScreen() {
 
         {decision ? (
           <>
+            <ViewWarning view={decision.view} />
             {pick ? (
               <>
                 <ContextBadges badges={contextBadges(decision)} />
                 <BestPickCard pick={pick} onShowPayoff={() => showPayoff(pick.key)} />
-                {summary ? <SummaryText text={summary} /> : null}
+                {summary ? (
+                  <SummaryText text={summary} />
+                ) : (
+                  <Text size="sm" tone="muted">
+                    {NO_EXPLANATION_NOTE}
+                  </Text>
+                )}
               </>
             ) : (
               <View accessibilityRole="alert" className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4">
                 <WarningIcon size={24} weight="fill" color={colors.foreground} />
                 <Text size="sm" className="flex-1">
-                  No strategy is viable for this view and loss budget. Expand the rows below to see why.
+                  {noPickReason(decision)} Expand the rows below to see why.
                 </Text>
               </View>
             )}

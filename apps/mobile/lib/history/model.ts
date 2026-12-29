@@ -10,7 +10,7 @@ export const flattenHistory = (data: HistoryData | undefined): AnalysisSummary[]
 /** What the tag chip on a row shows: its words, and which icon goes with them. */
 export type HistoryTag = { label: string; icon: "strategies" | "compare" | Category };
 
-/** "12 strategies", "Compare view", or "Neutral · Put Butterfly" with the view's icon. */
+/** "15 strategies", "Compare view", or "Neutral · Put Butterfly" with the view's icon. */
 export function historyTag(tag: string): HistoryTag {
   const parsed = parseTag(tag);
   if (parsed.view) return { label: `${VIEW_LABEL[parsed.view]} · ${parsed.name}`, icon: parsed.view };

@@ -90,7 +90,7 @@ export function createApi(apiFetch: ApiFetch) {
         signal,
       }),
 
-    /** Scores the twelve strategies for a view and a loss budget, and saves the result on the analysis. */
+    /** Checks every strategy for a view and a loss budget, and saves the result on the analysis. */
     decide: (decision: DecideRequest) =>
       request<DecideResponse>("/api/decide", {
         method: "POST",

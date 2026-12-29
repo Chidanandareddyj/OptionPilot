@@ -1,4 +1,4 @@
-import { rankDecision, scoreStrategies, type Decision, type DecisionChain as Chain } from "@optionpilot/shared";
+import { estimateStrategies, recommendStrategies, type Decision, type DecisionChain as Chain } from "@optionpilot/shared";
 import { LOT_SIZE, analysisResult, optionChain } from "./analysis";
 
 export type View = "bullish" | "bearish" | "neutral" | "volatile";
@@ -17,10 +17,10 @@ function liquidChain(): Chain {
   } as unknown as Chain;
 }
 
-/** What POST /api/decide returns for the fixture analysis: the server's own scoring and ranking, no language model. */
+/** The estimates POST /api/analyze stores with the analysis. */
+export const estimates = () => estimateStrategies({ result: analysisResult(), chain: liquidChain(), lotSize: LOT_SIZE, now: NOW });
+
+/** What POST /api/decide returns for the fixture analysis: the server's own checks and order, no explanation. */
 export function decide(view: View, maxLoss = 20000): Decision {
-  return rankDecision(
-    scoreStrategies({ result: analysisResult(), chain: liquidChain(), lotSize: LOT_SIZE, closes: [], view, maxLoss, now: NOW }),
-    null,
-  );
+  return recommendStrategies({ result: analysisResult(), chain: liquidChain(), lotSize: LOT_SIZE, closes: [], view, maxLoss, now: NOW });
 }

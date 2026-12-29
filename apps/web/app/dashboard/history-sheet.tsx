@@ -38,7 +38,7 @@ function describe(item: Snapshot) {
       : null;
 
   const note =
-    bestName && singleDec?.view ? `${singleDec.view} · ${bestName}` : stored.mode === "compare" ? "Compare view" : "12 strategies";
+    bestName && singleDec?.view ? `${singleDec.view} · ${bestName}` : stored.mode === "compare" ? "Compare view" : "15 strategies";
 
   return { spot, formattedTime, note };
 }

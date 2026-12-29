@@ -4,7 +4,7 @@ type MarketData = {
 
 type OptionLeg = {
   instrument_key: string;
-  market_data: MarketData;
+  market_data: MarketData & { bid_price?: number; ask_price?: number };
 };
 
 type OptionChainStrike = {
@@ -29,9 +29,17 @@ export type IronCondorPayoff = {
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
+/** Sells at a typical (1-sigma) move and buys protection half as far again. */
+const SHORT_AT = 1;
+const LONG_AT = 1.5;
+
+/**
+ * Strikes follow the expected move, not a fixed number of steps, because narrow wings lose most of what they
+ * could make to charges. `move` is the 1-sigma move as a fraction: 0.05 is 5%.
+ */
 export function calculateIronCondor(
   chain: OptionChainResponse,
-  wingWidth = 2,
+  move: number,
   recordsEachSide = 10,
 ) {
   if (!chain.data.length) {
@@ -54,18 +62,33 @@ export function calculateIronCondor(
     0,
   );
 
-  // We need two strikes below ATM and two strikes above ATM.
-  if (
-    atmIndex - wingWidth < 0 ||
-    atmIndex + wingWidth >= strikes.length
-  ) {
-    throw new Error("Not enough option strikes to construct an iron condor");
-  }
-
-  const lowerLongPut = strikes[atmIndex - wingWidth];
-  const shortPut = strikes[atmIndex - 1];
-  const shortCall = strikes[atmIndex + 1];
-  const upperLongCall = strikes[atmIndex + wingWidth];
+  // Prefer strikes someone is quoting. Without any quotes (closing data) every strike counts.
+  const quoted = (leg?: OptionLeg) => (leg?.market_data.bid_price ?? 0) > 0 && (leg?.market_data.ask_price ?? 0) > 0;
+  const pick = (side: "call_options" | "put_options", candidates: OptionChainStrike[], target: number) => {
+    const usable = candidates.filter((s) => s[side]?.instrument_key);
+    const live = usable.filter((s) => quoted(s[side]));
+    const pool = live.length ? live : usable;
+    if (!pool.length) {
+      throw new Error("Not enough option strikes to construct an iron condor");
+    }
+    return pool.reduce((best, s) =>
+      Math.abs(s.strike_price - target) < Math.abs(best.strike_price - target) ? s : best,
+    );
+  };
+  const below = strikes.slice(0, atmIndex);
+  const above = strikes.slice(atmIndex + 1);
+  const shortPut = pick("put_options", below, spotPrice * Math.exp(-SHORT_AT * move));
+  const shortCall = pick("call_options", above, spotPrice * Math.exp(SHORT_AT * move));
+  const lowerLongPut = pick(
+    "put_options",
+    below.filter((s) => s.strike_price < shortPut.strike_price),
+    spotPrice * Math.exp(-LONG_AT * move),
+  );
+  const upperLongCall = pick(
+    "call_options",
+    above.filter((s) => s.strike_price > shortCall.strike_price),
+    spotPrice * Math.exp(LONG_AT * move),
+  );
 
   const longPutPremium = lowerLongPut.put_options.market_data.ltp;
   const shortPutPremium = shortPut.put_options.market_data.ltp;
@@ -100,10 +123,14 @@ export function calculateIronCondor(
     Math.max(putSpreadWidth, callSpreadWidth) - netPremium,
   );
 
-  const startIndex = Math.max(0, atmIndex - recordsEachSide);
+  // The table reaches past both outer strikes, so it always shows the full loss.
+  const startIndex = Math.max(
+    0,
+    Math.min(atmIndex - recordsEachSide, strikes.indexOf(lowerLongPut) - 1),
+  );
   const endIndex = Math.min(
     strikes.length,
-    atmIndex + recordsEachSide + 1,
+    Math.max(atmIndex + recordsEachSide, strikes.indexOf(upperLongCall) + 1) + 1,
   );
 
   const nearbyStrikes = strikes.slice(startIndex, endIndex);
@@ -161,7 +188,7 @@ export function calculateIronCondor(
     short_call_premium: shortCallPremium,
     long_call_premium: longCallPremium,
 
-    net_premium: netPremium,
+    net_credit: netPremium,
 
     max_profit: round(maxProfit),
     max_loss: maxLoss,

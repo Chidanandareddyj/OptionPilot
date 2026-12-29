@@ -94,16 +94,15 @@ describe("recommendation text", () => {
   });
 
   it("labels the context badges", () => {
-    expect(contextBadges(decision).map((b) => b.label)).toEqual(["ATM IV", "30d RV", "IV/RV", "Lot", "DTE", "View", "Model"]);
-    expect(contextBadges(decision).find((b) => b.label === "Model")?.value).toBe("unavailable (quant only)");
+    expect(contextBadges(decision).map((b) => b.label)).toEqual(["ATM IV", "30d RV", "IV/RV", "Lot", "DTE", "View"]);
   });
 
   it("picks the best strategy, with its figures", () => {
     const pick = bestPick(decision)!;
     expect(pick.key).toBe(decision.best!.key);
     expect(pick.name).toBe(STRATEGY_DEFINITIONS[pick.key].name);
-    expect(pick.caption).toBe("Recommended · top quant score");
-    expect(pick.figures.map((f) => f.label)).toEqual(["POP", "EV", "Max loss", "Max profit", "Lot size"]);
+    expect(pick.caption).toBe("Best fit for your view and budget");
+    expect(pick.figures.map((f) => f.label)).toEqual(["Average expected", "Max loss", "Max profit", "Lot size"]);
   });
 
   it("has no pick when nothing is viable", () => {
@@ -130,15 +129,15 @@ describe("same ranking as the website", () => {
       expect(mobile).toEqual(web);
       expect(mobile).toEqual(serverOrder);
       expect(rankedRows(decision).map((r) => r.key)).toEqual(serverOrder.slice(0, 3));
-      // Viable strategies come before the ones over the loss budget, each group by score.
+      // Strategies that pass every check come first.
       const viable = decision.strategies.map((s) => s.viable);
       expect(viable).toEqual([...viable].sort((a, b) => Number(b) - Number(a)));
     });
   }
 
   it("the filter counts add up to the strategies listed", () => {
-    expect(filterCount(strategies, "all")).toBe(12);
-    expect(visibleStrategies(strategies, decide("neutral"), "all", "")).toHaveLength(12);
+    expect(filterCount(strategies, "all")).toBe(15);
+    expect(visibleStrategies(strategies, decide("neutral"), "all", "")).toHaveLength(15);
   });
 });
 

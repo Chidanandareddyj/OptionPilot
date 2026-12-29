@@ -10,7 +10,7 @@ jest.mock("expo-router", () => ({ useRouter: () => mockRouter, useIsFocused: () 
 let mockApiFetch: (path: string, init?: RequestInit) => Promise<Response>;
 jest.mock("@/lib/auth", () => ({ useAuth: () => ({ apiFetch: (path: string, init?: RequestInit) => mockApiFetch(path, init) }) }));
 
-const row = (n: number, tag = "12 strategies"): AnalysisSummary => ({
+const row = (n: number, tag = "15 strategies"): AnalysisSummary => ({
   id: `an-${n}`,
   company: `SYM${n}`,
   spot: 100 + n,

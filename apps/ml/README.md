@@ -68,3 +68,39 @@ CatBoost predicts seven log-return quantiles (5, 10, 25, 50, 75, 90 and 95 perce
 [Evaluation results](evaluation.json) use one vote per symbol and entry date. MAPE is the average absolute median price error as a percentage of actual settlement, reconstructed from log returns. Within2 measures the share within 2% of settlement. Coverage and width use the 10th to 90th percentiles. Width is expressed as a percentage of entry spot. Pinball loss averages over the seven quantiles in log-return units. Lower MAPE and pinball loss are better. Negative differences favor CatBoost. Approximate 95% intervals use 5,000 paired circular bootstrap resamples of three consecutive monthly expiries, retaining every observation for each expiry. These intervals reflect sample variation under this resampling assumption.
 
 Local artifacts in data/evaluation include all out-of-sample forecasts, run.json with split sizes and model settings, and full.cbm fitted once after evaluation using every labeled row. This full refit has no independent accuracy score. Load it with CatBoostRegressor using run.json input order and apply the same quantile sorting. No live app integration is enabled.
+
+## Derivatives experiment
+
+After building the full dataset, run these commands in order. The market extractor caches years in data/market. Regenerate affected years if the archive inputs or extractor change.
+
+~~~powershell
+.venv\Scripts\python.exe market.py
+.venv\Scripts\python.exe features.py
+.venv\Scripts\python.exe evaluate.py --v2
+.venv\Scripts\python.exe compare_models.py
+~~~
+
+V2 keeps the same rows, original inputs, targets, model parameters and splits. It adds eight end-of-day inputs. Use prices only after the exchange publishes them.
+
+- Combined call and put close divided by spot, at the nearest strike with both sides traded within 2.5% of spot.
+- ATM implied volatility from that straddle and the matching futures close. Assuming zero discount, subtract absolute futures-to-strike distance and divide by two to recover the parity-implied OTM premium. Invert Black-76 over annualized volatilities up to 500%, using published calendar days divided by 365.
+- ATM implied volatility minus trailing 20-session realized volatility.
+- Put IV near 97% of the futures price minus call IV near 103%. Each strike must be within 1.5% of the futures price of its target.
+- Futures close divided by spot minus one.
+- Front futures contracts traded divided by the prior 20-session median (at least ten observations).
+- Percentage change in front futures open interest, in decimal units. Leave it missing at a contract roll or if either observation is unavailable.
+- Ten-session underlying log return.
+
+The IV estimates are approximations, sensitive to nonsynchronous closes, interest rates and strike spacing. Missing quotes and invalid inversions remain missing. Volume compares successive front contracts across rolls and may reflect lot changes. The annual quote caches span the full lookback, including dates omitted from the labeled training set.
+
+The paired comparison checks identical validation keys, realized returns, historical forecasts, training cutoffs and model settings. The test periods informed the decision to add features, so the comparison is exploratory. Use independent future data for confirmation. Local outputs are data/history/training_v2.parquet and data/evaluation_v2. The original training data and models are preserved.
+
+## App replay
+
+Checks the app's shared TypeScript code, not the ML model, on the same history. Needs Node, and git history for the retired score.
+
+~~~powershell
+.venv\Scripts\python.exe replay.py
+~~~
+
+replay_app.mjs rebuilds each day's option chain and runs the app's estimates and picks. replay.py scores them against actual settlements and writes data/replay/replay.json. Pass --score to rescore the last replay without running it again. [Results](REPLAY.md).

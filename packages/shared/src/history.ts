@@ -30,7 +30,7 @@ export function analysisSpot(result: unknown): number | null {
   return null;
 }
 
-// Same tag the web history sheet shows: "view · strategy", "Compare view", or "12 strategies".
+// Same tag the web history sheet shows: "view · strategy", "Compare view", or "15 strategies".
 export function analysisTag(decision: unknown): string {
   const stored = parseStoredDecision(decision);
   const single =
@@ -42,7 +42,7 @@ export function analysisTag(decision: unknown): string {
   const bestName = bestKey ? (STRATEGY_DEFINITIONS[bestKey]?.name ?? bestKey) : null;
   if (bestName && view) return `${view} · ${bestName}`;
   if (stored.mode === "compare") return "Compare view";
-  return "12 strategies";
+  return "15 strategies";
 }
 
 export function toAnalysisSummary(row: {

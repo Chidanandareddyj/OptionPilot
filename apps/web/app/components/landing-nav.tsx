@@ -18,6 +18,7 @@ export const LANDING_SECTIONS = [
   { id: "overview", label: "Overview" },
   { id: "strategies", label: "Strategies" },
   { id: "how-it-works", label: "How it works" },
+  { id: "track-record", label: "Test results" },
   { id: "insights", label: "Insights" },
   { id: "pricing", label: "Pricing" },
   { id: "faq", label: "FAQ" },

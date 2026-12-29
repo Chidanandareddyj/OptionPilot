@@ -18,7 +18,7 @@ export default function OnboardingTwo() {
       eyebrow="Bull call spread on RELIANCE, sample data"
       art={<WorstCaseCard />}
       title="See the worst case first, then decide"
-      body="Every strategy is drawn, stress tested and scored before you risk a rupee. You see maximum loss in rupees for one lot."
+      body="Every strategy is drawn, stress tested and checked before you risk a rupee. You see maximum loss in rupees for one lot."
       onContinue={() => router.push("/get-started")}
       onSkip={handleSkip}
     />
