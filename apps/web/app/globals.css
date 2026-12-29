@@ -20,7 +20,6 @@
   --card: #181818;
   --card-foreground: #f2f2f0;
   --popover: #1f1f1f;
-  --segment-selected: #414141;
   --popover-foreground: #f2f2f0;
   --primary: #e09b3f;
   --primary-foreground: #131209;
@@ -49,7 +48,6 @@
   --card: #fbf8f2;
   --card-foreground: #1c1a17;
   --popover: #ffffff;
-  --segment-selected: var(--popover);
   --popover-foreground: #1c1a17;
   --primary: #c23b16;
   --primary-foreground: #fff8f0;
@@ -201,7 +199,7 @@
   width: calc((100% - 0.5rem) / var(--segments));
   z-index: -1;
   border-radius: var(--radius-lg);
-  background: var(--segment-selected);
+  background: light-dark(var(--popover), #414141);
   box-shadow: 0 1px 3px rgb(0 0 0 / 14%), 0 0 0 1px rgb(0 0 0 / 4%);
 }
 
