@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePageTransition } from "@/app/components/loading-overlay";
 import type { PayoffPoint } from "@optionpilot/shared";
+import { GoldRibbon } from "@/app/components/gold-ribbon";
 import { cn } from "@/lib/utils";
 import { Brand } from "./brand";
 import { LandingNav } from "./landing-nav";
@@ -196,9 +197,9 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
       <LandingNav isLoggedIn={isLoggedIn} onAuthClick={handleAuthClick} />
 
       <main>
-        <section id="overview" aria-labelledby="hero-title" className={cn("scroll-mt-24 pt-24 pb-16 sm:pb-24", PUBLIC_GUTTER)}>
-          <div className="grid items-center gap-12 xl:grid-cols-[1fr_592px] xl:gap-16">
-            <div className="flex flex-col gap-6">
+        <section id="overview" aria-labelledby="hero-title" className={cn("relative isolate scroll-mt-24 overflow-hidden pt-24 pb-16 sm:pb-24 lg:pt-32", PUBLIC_GUTTER)}>
+          <div className="flex flex-col lg:min-h-[30rem] lg:justify-center">
+            <div className="flex flex-col gap-6 lg:w-[48%]">
               <h1
                 id="hero-title"
                 className="hero-grad max-w-[680px] pb-2 text-5xl leading-none font-semibold tracking-tighter text-balance sm:text-6xl lg:text-7xl"
@@ -227,24 +228,7 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
               </div>
             </div>
 
-            <Card className="gap-0 p-2" aria-label="Schematic payoff diagram of a bull call spread">
-              <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-x-3 gap-y-2 px-2 py-2 sm:px-4">
-                <div className="flex flex-col">
-                  <CardTitle className="text-base font-semibold">Bull Call Spread</CardTitle>
-                  <span className="text-sm text-faint">Buy a lower call, sell a higher call · at expiry</span>
-                </div>
-                <Badge variant="secondary" className="h-6 rounded-md px-2 font-normal">
-                  Fig. 1 · Illustrative
-                </Badge>
-              </CardHeader>
-              <CardContent className="rounded-lg border bg-background px-2 pt-2">
-                <PayoffFigure height={344} />
-              </CardContent>
-              <CardFooter className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-0 bg-transparent px-2 py-3 sm:px-4 text-sm text-muted-foreground">
-                <span>Capped cost, capped gain</span>
-                <span>Live strikes and premiums in the terminal</span>
-              </CardFooter>
-            </Card>
+            <GoldRibbon />
           </div>
 
           <Card size="sm" className="mt-8 flex-row flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:mt-12 sm:px-6">
@@ -269,6 +253,24 @@ export default function LandingPage({ isLoggedIn = false }: { isLoggedIn?: boole
               </div>
             ))}
           </dl>
+          <Card className="gap-0 p-2" aria-label="Schematic payoff diagram of a bull call spread">
+            <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-x-3 gap-y-2 px-2 py-2 sm:px-4">
+              <div className="flex flex-col">
+                <CardTitle className="text-base font-semibold">Bull Call Spread</CardTitle>
+                <span className="text-sm text-faint">Buy a lower call, sell a higher call · at expiry</span>
+              </div>
+              <Badge variant="secondary" className="h-6 rounded-md px-2 font-normal">
+                Fig. 1 · Illustrative
+              </Badge>
+            </CardHeader>
+            <CardContent className="rounded-lg border bg-background px-2 pt-2">
+              <PayoffFigure height={344} />
+            </CardContent>
+            <CardFooter className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-0 bg-transparent px-2 py-3 sm:px-4 text-sm text-muted-foreground">
+              <span>Capped cost, capped gain</span>
+              <span>Live strikes and premiums in the terminal</span>
+            </CardFooter>
+          </Card>
         </Section>
 
         <Section
