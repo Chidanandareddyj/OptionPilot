@@ -12,6 +12,7 @@ import { AppShell } from "@/app/components/app-shell";
 import type { ShellUser } from "@/app/components/avatar-menu";
 import { MobileSymbolSheet } from "@/app/components/mobile-symbol-sheet";
 import { Spinner } from "@/app/components/spinner";
+import { GoldRibbon } from "@/app/components/gold-ribbon";
 import { cn } from "@/lib/utils";
 import DerivativesBoard from "./derivatives-board";
 import { HistorySheet, type Snapshot } from "./history-sheet";
@@ -198,7 +199,8 @@ export default function AnalyzePanel({ history, user }: { history: Snapshot[]; u
             decision={activeSnapshot.decision}
           />
         ) : (
-          <Empty className="min-h-[420px] rounded-xl bg-card ring-1 ring-border">
+          <Empty className="relative isolate min-h-[420px] overflow-hidden rounded-xl bg-card ring-1 ring-border">
+            <GoldRibbon quiet />
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <ChartLineUpIcon />
