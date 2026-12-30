@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { AvatarMenu, type ShellUser } from "./avatar-menu";
 import { BrandMark } from "./brand";
+import { GoldRibbon } from "./gold-ribbon";
 import { MarketClock } from "./market-clock";
 import { MobileBottomNav } from "./mobile-bottom-nav";
 import { PillLink, PillNav } from "./pill-nav";
@@ -136,6 +137,7 @@ export function AppShell({
               <GearIcon /> Settings
             </Link>
           </nav>
+          {rail && <GoldRibbon variant="sidebar" />}
         </aside>
 
         <main className="min-w-0 flex-1">{children}</main>

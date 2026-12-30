@@ -7,7 +7,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Skeleton } from "@/components/ui/skeleton";
 import { AppShell } from "@/app/components/app-shell";
 import type { ShellUser } from "@/app/components/avatar-menu";
 import { MobileSymbolSheet } from "@/app/components/mobile-symbol-sheet";
@@ -27,25 +26,13 @@ function expiryDate(result: unknown) {
 
 function PendingState({ symbol }: { symbol: string }) {
   return (
-    <div role="status" aria-label={`Pricing strategies for ${symbol}`} className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-2">
-          <Skeleton className="h-3 w-32" />
-          <Skeleton className="h-10 w-40 md:w-48" />
-        </div>
-        <Skeleton className="h-8 w-32 md:h-9 md:w-40" />
+    <Card role="status" className="min-h-[420px] items-center justify-center gap-6 px-4 pb-14">
+      <GoldRibbon variant="pricing" />
+      <div className="flex flex-col items-center gap-2 text-center">
+        <span className="text-xl font-semibold">{symbol}</span>
+        <span className="text-muted-foreground">Pricing strategies…</span>
       </div>
-      <Skeleton className="h-16 rounded-xl" />
-      <Card className="gap-4 p-4 lg:p-6">
-        <Skeleton className="h-8 w-full max-w-64" />
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-6">
-          {Array.from({ length: 6 }, (_, i) => (
-            <Skeleton key={i} className="h-12" />
-          ))}
-        </div>
-        <Skeleton className="h-72 rounded-xl md:h-90" />
-      </Card>
-    </div>
+    </Card>
   );
 }
 
@@ -200,7 +187,7 @@ export default function AnalyzePanel({ history, user }: { history: Snapshot[]; u
           />
         ) : (
           <Empty className="relative isolate min-h-[420px] overflow-hidden rounded-xl bg-card ring-1 ring-border">
-            <GoldRibbon quiet />
+            <GoldRibbon variant="empty" />
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <ChartLineUpIcon />
